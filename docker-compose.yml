@@ -8,10 +8,10 @@ services:
     container_name: mysql_db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en .env}
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
     ports:
       - "127.0.0.1:${HOST_DB_PORT:-3306}:3306"
     volumes:
@@ -36,14 +36,14 @@ services:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env (valor largo y aleatorio)}
       SESION_VIDA_MAXIMA_HORAS: ${SESION_VIDA_MAXIMA_HORAS:-24}
       SESION_DURACION: ${SESION_DURACION:-2h}
       SESION_UMBRAL_RENOVACION_S: ${SESION_UMBRAL_RENOVACION_S:-1800}
       CORS_ORIGIN: ${CORS_ORIGIN}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@stamplab.com}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123*}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en .env (contraseña del administrador inicial)}
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASS: ${MAIL_PASS:-}
       MAIL_MODO: ${MAIL_MODO:-}

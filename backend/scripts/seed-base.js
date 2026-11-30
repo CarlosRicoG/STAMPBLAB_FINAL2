@@ -19,7 +19,7 @@ const ESTADOS = ESTADOS_SEED;
 
         const Correo = process.env.ADMIN_EMAIL || 'admin@stamplab.com';
         const pass = process.env.ADMIN_PASSWORD || 'Admin123*';
-        if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_PASSWORD || pass === 'Admin123*')) {
+        if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_PASSWORD || pass === 'Admin123*' || pass.toLowerCase() === 'cambiar')) {
             console.error('Seed cancelado: en produccion define ADMIN_PASSWORD (distinta a la clave de ejemplo).');
             process.exit(1);
         }

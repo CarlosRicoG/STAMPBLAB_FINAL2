@@ -35,10 +35,10 @@ Cabeceras de seguridad (CSP): el contenedor del frontend usa `frontend/serve.jso
 ## Cuentas iniciales
 | Rol | Correo | Contraseña |
 |---|---|---|
-| Administrador | `admin@stamplab.com` | `Admin123*` |
+| Administrador | `admin@stamplab.com` | la de `ADMIN_PASSWORD` (en desarrollo sin `.env`: `Admin123*`) |
 | Cliente demo | `cliente@stamplab.com` | `Cliente123*` |
 
-Cambiar estas contraseñas antes de publicar. El seed del admin acepta `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_DOC`.
+Con docker compose `ADMIN_PASSWORD` es obligatoria (el stack no arranca sin ella) y en producción el seed rechaza la de demostración. Si el admin ya existe en la base, su clave NO cambia por esta variable: cámbiala desde el panel. El seed del admin acepta `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_DOC`.
 
 ## Seguridad (quién puede qué)
 | Quién | Puede |
