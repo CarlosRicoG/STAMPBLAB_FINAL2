@@ -170,6 +170,7 @@ jobs:
           {
             echo "DB_ROOT_PASSWORD=ci_root_falso"
             echo "DB_PASSWORD=ci_falso"
+            echo "ADMIN_PASSWORD=ci-admin-falso-solo-build"
             echo "JWT_SECRET=ci-secreto-falso-solo-para-build-0123456789abcdef"
           } >> .env
       - run: docker compose config --quiet
