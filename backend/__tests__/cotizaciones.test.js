@@ -106,7 +106,7 @@ describe('CotizacionController - Pruebas Unitarias', () => {
 
         test('debería eliminar la cotización correctamente', async () => {
             const destroyMock = jest.fn().mockResolvedValue(true);
-            Cotizacion.findByPk.mockResolvedValue({ CotizacionID: 1, destroy: destroyMock });
+            Cotizacion.findByPk.mockResolvedValue({ CotizacionID: 1, EstadoID: 1, destroy: destroyMock });
             const req = { params: { id: '1' } };
             const res = mockRes();
             await controller.deleteCotizacion(req, res);

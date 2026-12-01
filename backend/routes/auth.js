@@ -2,6 +2,7 @@
 const { validarContrasena, huella } = require('../utils/contrasenas');
 const { validar, esquemas } = require('../middleware/validar');
 const sesion = require('../services/sesion');
+const correo = require('../services/correo');
 const verificarToken = require('../middleware/authMiddleware');
 const log = require('../utils/log');
 const express = require('express');
@@ -188,7 +189,7 @@ router.post('/recuperar-password', async (req, res) => {
     try {
         const { Correo } = req.body;
 
-        if (!Correo) {
+        if (!Correo || typeof Correo !== 'string') {
             return res.status(400).json({
                 mensaje: 'El correo es obligatorio'
             });
@@ -216,30 +217,22 @@ router.post('/recuperar-password', async (req, res) => {
         // URL del frontend para restablecer contraseña
         const urlRecuperacion = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/restablecercontraseña?token=${token}`;
 
-        // Credenciales del correo en variables de entorno (MAIL_USER / MAIL_PASS = contraseña de aplicación de Gmail)
-        const { MAIL_USER, MAIL_PASS } = process.env;
-        if (!MAIL_USER || !MAIL_PASS) {
-            // El enlace equivale a una contraseña temporal: solo se muestra en desarrollo, nunca en los logs de producción
-            if (process.env.NODE_ENV === 'production') console.warn('MAIL_USER/MAIL_PASS no configurados: no se envia el correo de recuperacion.');
-            else console.warn('MAIL_USER/MAIL_PASS no configurados: no se envia correo. Enlace de recuperacion:', urlRecuperacion);
+        // El envío lo decide services/correo.js (SMTP, MAIL_MODO=archivo o consola). Sin configurar no se envía nada:
+        // el enlace equivale a una contraseña temporal, así que solo se muestra en desarrollo, nunca en los logs de producción.
+        if (correo.modo() === 'consola') {
+            if (process.env.NODE_ENV === 'production') console.warn('Correo no configurado (MAIL_USER/MAIL_PASS o MAIL_HOST): no se envia el correo de recuperacion.');
+            else console.warn('Correo no configurado: no se envia correo. Enlace de recuperacion:', urlRecuperacion);
             return res.json({
                 mensaje: 'Si el correo existe, recibirás un enlace de recuperación',
                 estado: true
             });
         }
 
-        const nodemailer = require('nodemailer');
         const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-        const transporter = nodemailer.createTransport({
-            service: 'gmail',
-            auth: { user: MAIL_USER, pass: MAIL_PASS }
-        });
-
         const mailOptions = {
-            from: `STAMPLAB <${MAIL_USER}>`,
-            to: usuario.Correo,
-            subject: 'Recuperación de Contraseña - STAMPLAB',
+            para: usuario.Correo,
+            asunto: 'Recuperación de Contraseña - STAMPLAB',
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                     <h2 style="color: #333;">Recuperación de Contraseña</h2>
@@ -265,8 +258,8 @@ router.post('/recuperar-password', async (req, res) => {
 
         // Se responde ya y el correo sale en segundo plano: un SMTP lento no retiene la petición y el tiempo de respuesta
         // es el mismo exista o no el correo (no se puede enumerar cuentas midiendo la demora).
-        transporter.sendMail(mailOptions)
-            .then(() => log('Email de recuperación enviado a:', usuario.Correo))
+        correo.enviar(mailOptions)
+            .then((r) => { if (r.enviado) log('Email de recuperación enviado a:', usuario.Correo); })
             .catch((e) => console.error('No se pudo enviar el correo de recuperación:', e.message));
 
         res.json({

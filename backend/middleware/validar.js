@@ -96,6 +96,7 @@ const esquemas = {
         Telefono: telefono,
         Direccion: direccion(255),
         Contraseña: contrasena.allow('', null),
+        ContraseñaActual: Joi.string().max(100).allow('', null).label('La contraseña actual'),
         RolID: rol,
     }),
 

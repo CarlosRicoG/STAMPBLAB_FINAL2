@@ -18,6 +18,7 @@ const {
 } = require('../models');
 
 const log = require('../utils/log');
+const { subtotalDetalle } = require('./cotizacionController');
 const PDFDocument = require('pdfkit');
 const E = require('../utils/pdfEstilo');
 const { P } = E;
@@ -312,13 +313,16 @@ exports.descargarPdfCotizacion = async (req, res) => {
             const detalle = cotizacion.detalles[idx];
 
             // Producto personalizado: trae su propio precio unitario
+            // Misma fórmula que el valor total de la cotización (subtotalDetalle), para que las filas cuadren con el TOTAL
+            const cantidad      = parseFloat(detalle.Cantidad) || 0;
+            const subtotal      = subtotalDetalle(detalle);
+            const porUnidad     = (v) => (cantidad > 0 ? v / cantidad : 0);
             const precioPropio  = parseFloat(detalle.PrecioUnitario || 0);
             const precioBase    = precioPropio > 0 ? precioPropio : parseFloat(detalle.producto?.PrecioBase || 0);
-            const precioTalla   = precioPropio > 0 ? 0 : parseFloat(detalle.tallas?.[0]?.talla?.Precio || 0);
-            const precioTela    = precioPropio > 0 ? 0 : parseFloat(detalle.insumos?.[0]?.insumo?.PrecioTela || 0);
+            const precioTalla   = precioPropio > 0 ? 0 : porUnidad((detalle.tallas || []).reduce((s, t) => s + (parseFloat(t.talla?.Precio) || 0) * (parseInt(t.Cantidad, 10) || 0), 0));
+            const precioTela    = precioPropio > 0 ? 0 : porUnidad((detalle.insumos || []).reduce((s, i) => s + (parseFloat(i.insumo?.PrecioTela) || 0) * (parseFloat(i.CantidadRequerida) || 0), 0));
             const costoTecnicas = (detalle.tecnicas || []).reduce((s, t) => s + parseFloat(t.CostoTecnica || 0), 0);
-            const precioUnit    = precioBase + precioTalla + precioTela + costoTecnicas;
-            const subtotal      = precioUnit * detalle.Cantidad;
+            const precioUnit    = porUnidad(subtotal);
             granTotal          += subtotal;
 
             const desglose = [

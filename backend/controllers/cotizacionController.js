@@ -162,6 +162,13 @@ async function crearVentaDirecta(req, res, { DocumentoID, FechaCotizacion, detal
 // CREAR COTIZACIÓN CON DISEÑOS (SIN DESCUENTO DE STOCK)
 // ============================================
 async function crearCotizacionConDiseños(req, res, { DocumentoID, FechaCotizacion, detalles, usuario }) {
+    // ProductoID inexistente: 400 claro en vez de un 500 por llave foránea
+    const productoIDs = [...new Set(detalles.map((d) => d.ProductoID).filter(Boolean))];
+    if (productoIDs.length) {
+        const existentes = new Set((await Producto.findAll({ where: { ProductoID: productoIDs }, attributes: ['ProductoID'], raw: true })).map((p) => String(p.ProductoID)));
+        const faltante = detalles.findIndex((d) => d.ProductoID && !existentes.has(String(d.ProductoID)));
+        if (faltante >= 0) return res.status(400).json({ message: `Producto ${faltante + 1}: el producto ${detalles[faltante].ProductoID} no existe` });
+    }
     const tx = await sequelize.transaction(); // si algo falla a mitad de camino no queda una cotización incompleta
     try {                                                                               // 1
         const nuevaCotizacion = await Cotizacion.create({                               // 2
@@ -202,8 +209,8 @@ async function crearCotizacionConDiseños(req, res, { DocumentoID, FechaCotizaci
                     })), { transaction: tx }); // 23
             }                                                                           // 24
         }                                                                               // 25
+        await historial.registrar({ tipo: 'cotizacion', refId: nuevaCotizacion.CotizacionID, estadoId: nuevaCotizacion.EstadoID, nota: 'Cotización recibida', documentoId: DocumentoID }, tx);
         await tx.commit();
-        await historial.registrar({ tipo: 'cotizacion', refId: nuevaCotizacion.CotizacionID, estadoId: nuevaCotizacion.EstadoID, nota: 'Cotización recibida', documentoId: DocumentoID });
         notificaciones.cotizacionRecibida(nuevaCotizacion.CotizacionID);
         const cotizacionCompleta = await Cotizacion.findByPk(nuevaCotizacion.CotizacionID, { include: includeCotizacion() });
         return res.status(201).json({ tipo: 'cotizacion', message: 'Cotización creada exitosamente', cotizacion: cotizacionCompleta }); // 32
@@ -565,14 +572,19 @@ exports.updateCotizacion = async (req, res) => {
                 cambios.FechaAprobacion = new Date();
                 cambios.AvisoVencimiento = false;
             }
+            // Al aprobar, el valor que ve el cliente se calcula con los precios ya asignados (si el panel no lo mandó),
+            // dentro de la misma transacción y antes de cambiar el estado: nunca queda Aprobada con el total viejo
+            if (estadoNuevo === ESTADO_COTIZACION.APROBADA && estadoAnterior !== estadoNuevo && ValorTotal === undefined) {
+                const calculado = await calcularValorTotalCotizacion(cotizacion.CotizacionID, { forzar: true, transaction: tx });
+                if (calculado > 0) cambios.ValorTotal = calculado;
+            }
+            if (estadoNuevo === ESTADO_COTIZACION.APROBADA && estadoAnterior !== estadoNuevo && !(Number(cambios.ValorTotal) > 0)) {
+                await tx.rollback();
+                return res.status(400).json({ message: 'No se puede aprobar una cotización con valor total en cero: revisa los precios asignados' });
+            }
             await cotizacion.update(cambios, { transaction: tx });
             await tx.commit();
         } catch (e) { await tx.rollback().catch(() => {}); throw e; }
-        // Al aprobar, el valor que ve el cliente se calcula con los precios ya asignados (si el panel no lo mandó)
-        if (estadoNuevo === ESTADO_COTIZACION.APROBADA && estadoAnterior !== estadoNuevo && ValorTotal === undefined) {
-            const calculado = await calcularValorTotalCotizacion(cotizacion.CotizacionID, { forzar: true });
-            if (calculado > 0) await cotizacion.update({ ValorTotal: calculado });
-        }
         // Aviso al cliente cuando cambia el estado (aprobada, rechazada, cancelada...)
         if (estadoNuevo !== estadoAnterior) {
             await historial.registrar({ tipo: 'cotizacion', refId: cotizacion.CotizacionID, estadoId: estadoNuevo, documentoId: req.usuario?.id });
@@ -589,6 +601,10 @@ exports.deleteCotizacion = async (req, res) => {
     try {
         const cotizacion = await Cotizacion.findByPk(req.params.id);
         if (!cotizacion) return res.status(404).json({ message: 'Cotización no encontrada' });
+        const { PENDIENTE, RECHAZADA, CANCELADA, VENCIDA } = ESTADO_COTIZACION;
+        if (![PENDIENTE, RECHAZADA, CANCELADA, VENCIDA].includes(cotizacion.EstadoID)) {
+            return res.status(409).json({ message: 'No se puede eliminar una cotización aprobada, en revisión o procesada (tiene un pedido asociado). Cancélala en su lugar.' });
+        }
         await cotizacion.destroy();
         res.json({ message: 'Cotización eliminada exitosamente' });
     } catch (error) {
@@ -684,6 +700,7 @@ const calcularValorTotalCotizacion = async (cotizacionID, { forzar = false, tran
 };
 
 exports.calcularValorTotalCotizacion = calcularValorTotalCotizacion;
+exports.subtotalDetalle = subtotalDetalle;
 
 // ============================================
 // EL CLIENTE RESPONDE A UNA COTIZACIÓN APROBADA

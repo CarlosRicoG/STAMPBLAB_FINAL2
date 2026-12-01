@@ -41,7 +41,8 @@ const EditarPerfil = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState({});
-    const [formData, setFormData] = useState({ DocumentoID: "", Nombre: "", Correo: "", Telefono: "", Direccion: "", Contraseña: "" });
+    const [formData, setFormData] = useState({ DocumentoID: "", Nombre: "", Correo: "", Telefono: "", Direccion: "", Contraseña: "", ContraseñaActual: "" });
+    const [correoOriginal, setCorreoOriginal] = useState("");
 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se ejecuta solo cuando cambia esta dependencia; usa la versión actual de las funciones
     useEffect(() => { cargarDatosUsuario(); }, []);
@@ -59,7 +60,8 @@ const EditarPerfil = () => {
             }
             const response = await getUsuarioById(userData.DocumentoID);
             if (response) {
-                setFormData({ DocumentoID: response.DocumentoID || "", Nombre: response.Nombre || "", Correo: response.Correo || "", Telefono: response.Telefono || "", Direccion: response.Direccion || "", Contraseña: "" });
+                setFormData({ DocumentoID: response.DocumentoID || "", Nombre: response.Nombre || "", Correo: response.Correo || "", Telefono: response.Telefono || "", Direccion: response.Direccion || "", Contraseña: "", ContraseñaActual: "" });
+                setCorreoOriginal(response.Correo || "");
             }
         } catch (error) {
             Swal.fire({ icon: "error", title: "Error", text: error.response?.data?.mensaje || error.message || "No se pudieron cargar tus datos." });
@@ -72,6 +74,9 @@ const EditarPerfil = () => {
     const validarDireccion = (v) => { const d = String(v || "").trim(); if (!d) return "La dirección es obligatoria."; return ""; };
     const validarContraseña = (v) => { if (!v) return ""; return errorContrasena(v); };
 
+    // Cambiar el correo o la contraseña exige confirmar la contraseña actual
+    const pideClaveActual = formData.Contraseña.trim() !== "" || formData.Correo.trim() !== correoOriginal;
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -82,12 +87,14 @@ const EditarPerfil = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         const errs = { Nombre: validarNombre(formData.Nombre), Correo: validarCorreo(formData.Correo), Telefono: validarTelefono(formData.Telefono), Direccion: validarDireccion(formData.Direccion), Contraseña: validarContraseña(formData.Contraseña) };
+        if (pideClaveActual && !formData.ContraseñaActual) errs.ContraseñaActual = "Escribe tu contraseña actual para cambiar el correo o la contraseña.";
         const activos = Object.fromEntries(Object.entries(errs).filter(([, v]) => v !== ""));
         if (Object.keys(activos).length > 0) { setErrors(activos); Swal.fire({ icon: "error", title: "Errores en el formulario", text: "Por favor corrige los errores antes de continuar.", confirmButtonColor: C.danger }); return; }
         try {
             setSaving(true);
             const dataToSend = { Nombre: formData.Nombre.trim(), Correo: formData.Correo.trim(), Telefono: formData.Telefono.trim(), Direccion: formData.Direccion.trim() };
             if (formData.Contraseña?.trim()) dataToSend.Contraseña = formData.Contraseña.trim();
+            if (pideClaveActual) dataToSend.ContraseñaActual = formData.ContraseñaActual;
             const response = await updateUsuario(formData.DocumentoID, dataToSend);
             if (response.estado) {
                 Swal.fire({ icon: "success", title: "¡Perfil actualizado!", text: "Por seguridad, debes iniciar sesión nuevamente.", confirmButtonColor: C.navy }).then(async () => { await cerrarSesion(); navigate("/login"); });
@@ -165,6 +172,7 @@ const EditarPerfil = () => {
                                 <div className="mc-fsec" style={{ marginBottom: 24 }}>
                                     <p className="mc-fsec-h"><span><FaLock /></span> Seguridad</p>
                                     <InputField label="Nueva Contraseña" type="password" name="Contraseña" value={formData.Contraseña} onChange={handleChange} disabled={saving} error={errors.Contraseña} placeholder="Dejar vacío para mantener la actual" hint="Opcional · 8 a 100 caracteres, con letras y números" />
+                                    {pideClaveActual && <InputField label="Contraseña actual" type="password" name="ContraseñaActual" value={formData.ContraseñaActual} onChange={handleChange} disabled={saving} error={errors.ContraseñaActual} hint="Necesaria para cambiar tu correo o tu contraseña" required />}
                                 </div>
 
                                 <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
