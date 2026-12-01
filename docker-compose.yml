@@ -73,6 +73,7 @@ services:
       JOBS_DESACTIVADOS: ${JOBS_DESACTIVADOS:-}
       DISENOS_MAX_HORA: ${DISENOS_MAX_HORA:-30}
       DISENOS_HUERFANOS_HORAS: ${DISENOS_HUERFANOS_HORAS:-24}
+      # development por defecto para que el .env de ejemplo arranque; en un servidor real poner NODE_ENV=production (ver README)
       NODE_ENV: ${NODE_ENV:-development}
     ports:
       - "${HOST_BACKEND_PORT:-3000}:3000"

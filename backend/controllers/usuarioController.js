@@ -3,6 +3,7 @@ const { ESTADO_VENTA, ESTADO_COTIZACION } = require('../config/estados');
 const log = require('../utils/log');
 const sesion = require('../services/sesion');
 const { Usuario, Rol } = require('../models');
+const { esAdmin } = require('../middleware/authMiddleware');
 const bcrypt = require('bcryptjs');
 const db = require('../models');
 const { Op } = require('sequelize');
@@ -194,7 +195,7 @@ exports.createUsuario = async (req, res) => {
 // ==================== ACTUALIZAR USUARIO ====================
 exports.updateUsuario = async (req, res) => {
     try {
-        const { Nombre, Correo, Direccion, Telefono, RolID, Contraseña } = req.body;
+        const { Nombre, Correo, Direccion, Telefono, RolID, Contraseña, ContraseñaActual } = req.body;
 
         log('\n' + '='.repeat(60));
         log('ACTUALIZAR USUARIO');
@@ -242,6 +243,20 @@ exports.updateUsuario = async (req, res) => {
             }
         }
 
+        // Un cliente que cambia su correo o su contraseña debe confirmar la contraseña actual:
+        // con solo el token (robado o en un equipo compartido) no puede quedarse con la cuenta.
+        const cambiaCorreo = Boolean(Correo) && Correo !== usuario.Correo;
+        const cambiaClave = typeof Contraseña === 'string' && Contraseña.trim() !== '';
+        if (!esAdmin(req) && (cambiaCorreo || cambiaClave)) {
+            if (typeof ContraseñaActual !== 'string' || ContraseñaActual === '') {
+                return res.status(400).json({ estado: false, mensaje: 'Para cambiar tu correo o tu contraseña debes escribir tu contraseña actual' });
+            }
+            const claveOk = await bcrypt.compare(ContraseñaActual, usuario.Contraseña);
+            if (!claveOk) {
+                return res.status(400).json({ estado: false, mensaje: 'La contraseña actual no es correcta' });
+            }
+        }
+
         // Preparar datos para actualizar
         const datosActualizar = {
             Nombre: Nombre || usuario.Nombre,
@@ -260,9 +275,10 @@ exports.updateUsuario = async (req, res) => {
             datosActualizar.Contraseña = await bcrypt.hash(Contraseña, 10);
         }
 
+        const cambiaRol = Number(datosActualizar.RolID) !== Number(usuario.RolID);
         await usuario.update(datosActualizar);
-        // Cambiaron la clave: las sesiones abiertas con la anterior dejan de valer
-        if (datosActualizar.Contraseña) await sesion.revocarTodas(usuario.DocumentoID);
+        // Cambiaron la clave o el rol: las sesiones abiertas con lo anterior dejan de valer
+        if (datosActualizar.Contraseña || cambiaRol) await sesion.revocarTodas(usuario.DocumentoID);
 
         // Obtener usuario actualizado con rol
         const usuarioActualizado = await Usuario.findByPk(req.params.id, {
