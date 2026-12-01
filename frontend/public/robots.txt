@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /signup
+Disallow: /micuenta
+Disallow: /miscompras
+Disallow: /miscotizaciones
+Disallow: /editarperfil
+Disallow: /recuperarcontraseña
+Disallow: /restablecercontraseña
+
+# Rastreadores de IA: se permiten en las páginas públicas
+User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+

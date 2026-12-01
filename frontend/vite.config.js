@@ -47,7 +47,7 @@ export default defineConfig({
         // Lo del panel y lo pesado de uso ocasional no se precarga; se sirve con runtimeCaching (abajo)
         globIgnores: ['**/assets/panel/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/(robots\.txt|sitemap\.xml|llms\.txt)$/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         runtimeCaching: [

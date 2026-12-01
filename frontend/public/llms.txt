@@ -1,0 +1,18 @@
+# StampLab
+
+> Taller de estampados personalizados en Medellín, Colombia. Se cotiza y se compra en línea.
+
+## Qué hacemos
+- Serigrafía, sublimación, bordado y vinilo textil sobre camisetas, buzos y otras prendas.
+- Cotización en línea: el cliente sube su diseño, elige técnica, tallas y colores y recibe el valor.
+- Venta de prendas listas para personalizar, con pago por transferencia.
+
+## Páginas públicas
+- Inicio: /
+- Productos: /productosLanding
+- Servicios: /servicios
+- Cotizar: /cotizacionesLanding
+- Política de tratamiento de datos: /privacidad
+
+## Notas
+- Las áreas de cuenta y el panel administrativo son privadas y no deben indexarse.
