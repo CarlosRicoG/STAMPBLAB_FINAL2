@@ -1,4 +1,4 @@
-const { InventarioProducto, Producto, Color, Talla, Insumo } = require('../models');
+const { sequelize, InventarioProducto, Producto, Color, Talla, Insumo } = require('../models');
 const { ESTADO_VENTA } = require('../config/estados');
 
 // Obtener todas las variantes (inventario)
@@ -140,6 +140,15 @@ exports.getInventarioById = async (req, res) => {
 // El stock solo puede ser un entero >= 0 (nunca negativo ni texto)
 const stockValido = (v) => v !== '' && v !== null && Number.isInteger(Number(v)) && Number(v) >= 0;
 
+// Si viene TelaID debe ser un insumo existente de Tipo 'Tela'. Devuelve un mensaje de error o null.
+async function validarTela(TelaID, transaction) {
+    if (!TelaID) return null;
+    const tela = await Insumo.findByPk(TelaID, transaction ? { transaction } : undefined);
+    if (!tela) return 'La tela indicada no existe';
+    if (String(tela.Tipo).toLowerCase() !== 'tela') return 'El insumo indicado no es de tipo Tela';
+    return null;
+}
+
 // Crear una nueva variante
 exports.createInventario = async (req, res) => {
     try {
@@ -159,6 +168,9 @@ exports.createInventario = async (req, res) => {
                 mensaje: 'El stock debe ser un número entero igual o mayor que 0'
             });
         }
+
+        const errorTela = await validarTela(TelaID);
+        if (errorTela) return res.status(400).json({ estado: false, mensaje: errorTela });
 
         // Validar que no exista ya esa combinación (incluyendo tela)
         const existe = await InventarioProducto.findOne({
@@ -212,12 +224,15 @@ exports.createInventario = async (req, res) => {
 
 // Actualizar una variante
 exports.updateInventario = async (req, res) => {
+    const t = await sequelize.transaction();
     try {
         const { Stock, TelaID, Estado } = req.body;
 
-        const inventario = await InventarioProducto.findByPk(req.params.id);
+        // Se bloquea la fila: el Stock se escribe en valor absoluto y no debe pisar una venta simultánea
+        const inventario = await InventarioProducto.findByPk(req.params.id, { transaction: t, lock: t.LOCK?.UPDATE });
 
         if (!inventario) {
+            await t.rollback();
             return res.status(404).json({
                 estado: false,
                 mensaje: 'Variante no encontrada'
@@ -226,17 +241,26 @@ exports.updateInventario = async (req, res) => {
 
         // Preparar datos de actualización
         if (Stock !== undefined && !stockValido(Stock)) {
+            await t.rollback();
             return res.status(400).json({
                 estado: false,
                 mensaje: 'El stock debe ser un número entero igual o mayor que 0'
             });
+        }
+        if (TelaID !== undefined) {
+            const errorTela = await validarTela(TelaID, t);
+            if (errorTela) {
+                await t.rollback();
+                return res.status(400).json({ estado: false, mensaje: errorTela });
+            }
         }
         const updateData = {};
         if (Stock !== undefined) updateData.Stock = parseInt(Stock);
         if (TelaID !== undefined) updateData.TelaID = TelaID ? parseInt(TelaID) : null;
         if (Estado !== undefined) updateData.Estado = Estado ? 1 : 0;
 
-        await inventario.update(updateData);
+        await inventario.update(updateData, { transaction: t });
+        await t.commit();
 
         // Obtener la variante actualizada con relaciones
         const varianteActualizada = await InventarioProducto.findByPk(inventario.InventarioID, {
@@ -253,6 +277,7 @@ exports.updateInventario = async (req, res) => {
             datos: varianteActualizada
         });
     } catch (error) {
+        await t.rollback().catch(() => {});
         console.error('Error al actualizar variante:', error);
         res.status(500).json({
             estado: false,
@@ -264,10 +289,13 @@ exports.updateInventario = async (req, res) => {
 
 // Eliminar una variante
 exports.deleteInventario = async (req, res) => {
+    const t = await sequelize.transaction();
     try {
-        const inventario = await InventarioProducto.findByPk(req.params.id);
+        // Se bloquea la fila para que no entre una venta de esta variante mientras se decide el borrado
+        const inventario = await InventarioProducto.findByPk(req.params.id, { transaction: t, lock: t.LOCK?.UPDATE });
 
         if (!inventario) {
+            await t.rollback();
             return res.status(404).json({
                 estado: false,
                 mensaje: 'Variante no encontrada'
@@ -281,9 +309,10 @@ exports.deleteInventario = async (req, res) => {
             const activos = await Venta.count({
                 where: { EstadoID: [ESTADO_VENTA.PENDIENTE, ESTADO_VENTA.PAGADA] },
                 include: [{ model: DetalleVenta, as: 'detalles', where: { InventarioID: inventario.InventarioID }, attributes: [], required: true }],
-                distinct: true, col: 'VentaID',
+                distinct: true, col: 'VentaID', transaction: t,
             });
             if (activos > 0) {
+                await t.rollback();
                 return res.status(400).json({
                     estado: false,
                     mensaje: `No se puede eliminar: hay ${activos} pedido(s) pendiente(s) o pagado(s) con stock de esta variante.`
@@ -291,13 +320,21 @@ exports.deleteInventario = async (req, res) => {
             }
         }
 
-        await inventario.destroy();
+        await inventario.destroy({ transaction: t });
+        await t.commit();
 
         res.json({
             estado: true,
             mensaje: 'Variante eliminada exitosamente'
         });
     } catch (error) {
+        await t.rollback().catch(() => {});
+        if (error.name === 'SequelizeForeignKeyConstraintError') {
+            return res.status(409).json({
+                estado: false,
+                mensaje: 'No se puede eliminar: la variante está en uso en otros módulos (ventas, cotizaciones, compras, etc.)'
+            });
+        }
         console.error('Error al eliminar variante:', error);
         res.status(500).json({
             estado: false,

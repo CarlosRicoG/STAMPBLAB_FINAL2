@@ -2,6 +2,21 @@ const { sequelize, Proveedor, Compra } = require('../models');
 
 const aBooleano = v => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true' || String(v).toLowerCase() === 'activo';
 
+const CORREO_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Valida los campos de texto de un proveedor (solo los enviados); devuelve el mensaje de error o null
+const errorCampos = ({ Nit, Nombre, Correo, Telefono, Direccion }) => {
+  for (const [campo, valor, etiqueta] of [['Nit', Nit, 'El Nit'], ['Nombre', Nombre, 'El nombre']]) {
+    if (valor !== undefined && valor !== null && valor !== '' && typeof valor !== 'string') return `${etiqueta} debe ser texto`;
+    if (typeof valor === 'string' && valor.length > 255) return `${etiqueta} no puede pasar de 255 caracteres`;
+  }
+  for (const [valor, etiqueta] of [[Correo, 'El correo'], [Telefono, 'El teléfono'], [Direccion, 'La dirección']]) {
+    if (valor !== undefined && valor !== null && typeof valor !== 'string') return `${etiqueta} debe ser texto`;
+    if (typeof valor === 'string' && valor.length > 255) return `${etiqueta} no puede pasar de 255 caracteres`;
+  }
+  if (typeof Correo === 'string' && Correo.trim() && !CORREO_RE.test(Correo.trim())) return 'El correo no tiene un formato válido';
+  return null;
+};
+
 // Obtener todos los proveedores
 exports.getAllProveedores = async (req, res) => {
   try {
@@ -56,8 +71,11 @@ exports.createProveedor = async (req, res) => {
     if (!Nit || !Nombre) {
       return res.status(400).json({ message: 'Nit y Nombre son requeridos' });
     }
+    const errCampos = errorCampos({ Nit, Nombre, Correo, Telefono, Direccion });
+    if (errCampos) return res.status(400).json({ message: errCampos });
 
     Nit = Nit.trim();
+    if (!Nit) return res.status(400).json({ message: 'Nit y Nombre son requeridos' });
 
     // verificar unicidad de Nit
     const existe = await Proveedor.findOne({ where: { Nit } });
@@ -98,6 +116,8 @@ exports.updateProveedor = async (req, res) => {
       return res.status(404).json({ message: 'Proveedor no encontrado' });
     }
     const nitAnterior = proveedor.Nit;
+    const errCampos = errorCampos({ Nit: nuevoNit, Nombre, Correo, Telefono, Direccion });
+    if (errCampos) return res.status(400).json({ message: errCampos });
 
     // Si intentan cambiar Nit, verificar unicidad
     if (nuevoNit && nuevoNit.trim() !== proveedor.Nit) {
@@ -111,9 +131,10 @@ exports.updateProveedor = async (req, res) => {
 
     // Actualizar otros campos
     proveedor.Nombre = Nombre || proveedor.Nombre;
-    proveedor.Correo = Correo || proveedor.Correo;
-    proveedor.Telefono = Telefono || proveedor.Telefono;
-    proveedor.Direccion = Direccion || proveedor.Direccion;
+    // Correo, Teléfono y Dirección son opcionales: si se envían (incluso vacíos) se actualizan
+    if (Correo !== undefined) proveedor.Correo = Correo === null ? null : Correo.trim();
+    if (Telefono !== undefined) proveedor.Telefono = Telefono;
+    if (Direccion !== undefined) proveedor.Direccion = Direccion;
     proveedor.Estado = Estado !== undefined && Estado !== null ? aBooleano(Estado) : proveedor.Estado;
 
     await sequelize.transaction(async (transaction) => {

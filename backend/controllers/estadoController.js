@@ -1,4 +1,20 @@
 const { Estado } = require('../models');
+const { normalizarNombre } = require('../utils/nombres');
+
+const MSG_DUPLICADO = 'Ya existe un estado con ese nombre para ese tipo (se ignoran mayúsculas y tildes)';
+const errorNombre = (Nombre) => {
+    if (typeof Nombre !== 'string' || !Nombre.trim()) return 'El nombre es obligatorio';
+    if (Nombre.trim().length > 255) return 'El nombre no puede pasar de 255 caracteres';
+    return null;
+};
+// Los nombres se repiten entre tipos (p. ej. "Cancelada" de venta y de cotización): el duplicado se mira dentro del mismo tipo
+const existeNombreEquivalente = async (Modelo, clave, nombre, exceptoID, tipo) => {
+    if (typeof Modelo.findAll !== 'function') return false;
+    const filas = await Modelo.findAll({ attributes: [clave, 'Nombre', 'Tipo'], raw: true });
+    if (!Array.isArray(filas)) return false;
+    const buscado = normalizarNombre(nombre);
+    return filas.some((f) => f.Tipo === tipo && String(f[clave]) !== String(exceptoID) && normalizarNombre(f.Nombre) === buscado);
+};
 
 // Obtener todos los estados
 exports.getAllEstados = async (req, res) => {
@@ -68,6 +84,8 @@ exports.createEstado = async (req, res) => {
                 message: 'Nombre y Tipo son obligatorios' 
             });
         }
+        const errNombre = errorNombre(Nombre);
+        if (errNombre) return res.status(400).json({ message: errNombre });
 
         if (!['venta', 'cotizacion'].includes(Tipo)) {
             return res.status(400).json({
@@ -75,8 +93,12 @@ exports.createEstado = async (req, res) => {
             });
         }
 
+        if (await existeNombreEquivalente(Estado, 'EstadoID', Nombre, null, Tipo)) {
+            return res.status(400).json({ message: MSG_DUPLICADO });
+        }
+
         const nuevoEstado = await Estado.create({
-            Nombre,
+            Nombre: Nombre.trim(),
             Tipo,
             Descripcion
         });
@@ -115,8 +137,20 @@ exports.updateEstado = async (req, res) => {
             return res.status(400).json({ message: 'No se puede cambiar el tipo de un estado del sistema' });
         }
 
+        if (Nombre !== undefined && Nombre !== null && Nombre !== '') {
+            const errNombre = errorNombre(Nombre);
+            if (errNombre) return res.status(400).json({ message: errNombre });
+            // Plantillas y filtros dependen del nombre de los estados del sistema: no se renombran
+            if (Number(estado.EstadoID) <= 13 && Nombre.trim() !== estado.Nombre) {
+                return res.status(400).json({ message: 'No se puede cambiar el nombre de un estado del sistema' });
+            }
+            if (await existeNombreEquivalente(Estado, 'EstadoID', Nombre, estado.EstadoID, Tipo || estado.Tipo)) {
+                return res.status(400).json({ message: MSG_DUPLICADO });
+            }
+        }
+
         await estado.update({
-            Nombre: Nombre || estado.Nombre,
+            Nombre: Nombre ? Nombre.trim() : estado.Nombre,
             Tipo: Tipo || estado.Tipo,
             Descripcion: Descripcion !== undefined ? Descripcion : estado.Descripcion
         });

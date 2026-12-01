@@ -1,4 +1,5 @@
 const { CotizacionTalla, DetalleCotizacion, Talla } = require('../models');
+const { esCantidadEntera, esPrecio } = require('../utils/validaciones');
 
 // Obtener todas las cotizaciones de tallas
 exports.getAllCotizacionTallas = async (req, res) => {
@@ -46,6 +47,13 @@ exports.createCotizacionTalla = async (req, res) => {
     try {
         const { DetalleCotizacionID, TallaID, Cantidad, PrecioTalla } = req.body;
 
+        if (!esCantidadEntera(Cantidad)) {
+            return res.status(400).json({ message: 'La cantidad debe ser un entero mayor o igual a 1' });
+        }
+        if (!esPrecio(PrecioTalla)) {
+            return res.status(400).json({ message: 'El precio de la talla debe ser un número mayor o igual a 0' });
+        }
+
         const nuevaCotizacionTalla = await CotizacionTalla.create({
             DetalleCotizacionID,
             TallaID,
@@ -75,9 +83,15 @@ exports.updateCotizacionTalla = async (req, res) => {
         if (!cotizacionTalla) {
             return res.status(404).json({ message: 'Cotización de talla no encontrada' });
         }
+        if (Cantidad !== undefined && Cantidad !== null && !esCantidadEntera(Cantidad)) {
+            return res.status(400).json({ message: 'La cantidad debe ser un entero mayor o igual a 1' });
+        }
+        if (PrecioTalla !== undefined && !esPrecio(PrecioTalla)) {
+            return res.status(400).json({ message: 'El precio de la talla debe ser un número mayor o igual a 0' });
+        }
 
         await cotizacionTalla.update({
-            Cantidad: Cantidad || cotizacionTalla.Cantidad,
+            Cantidad: Cantidad !== undefined && Cantidad !== null ? Cantidad : cotizacionTalla.Cantidad,
             PrecioTalla: PrecioTalla !== undefined ? PrecioTalla : cotizacionTalla.PrecioTalla
         });
 

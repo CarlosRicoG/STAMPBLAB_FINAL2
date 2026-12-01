@@ -65,23 +65,25 @@ async function validarReversionStock(detallesAnteriores, detallesNuevos, transac
   for (const d of detallesAnteriores) neto.set(claveStock(d), (neto.get(claveStock(d)) || 0) - parseInt(d.Cantidad, 10));
   for (const d of detallesNuevos) neto.set(claveStock(d), (neto.get(claveStock(d)) || 0) + parseInt(d.Cantidad, 10));
 
-  for (const [clave, cambio] of neto) {
-    if (cambio >= 0) continue;
-    const [tipo, id] = clave.split(':');
-    if (tipo === 'i') {
-      const ins = await Insumo.findByPk(id, { transaction });
-      if (ins && ins.Stock + cambio < 0) {
-        throw new ErrorCompra(`No se puede revertir el stock del insumo "${ins.Nombre}": tiene ${ins.Stock} unidad(es) y habría que descontar ${-cambio}. Parte de lo comprado ya fue consumido.`);
-      }
-    } else {
-      const v = await InventarioProducto.findByPk(id, {
-        transaction,
-        include: [{ model: Producto, as: 'producto', attributes: ['Nombre'], required: false }]
-      });
-      if (v && v.Stock + cambio < 0) {
-        const nombre = v.producto?.Nombre ? `"${v.producto.Nombre}"` : `#${id}`;
-        throw new ErrorCompra(`No se puede revertir el stock de la variante ${nombre}: tiene ${v.Stock} unidad(es) y habría que descontar ${-cambio}. Parte de lo comprado ya fue vendido.`);
-      }
+  // Se bloquean TODAS las filas afectadas (insumos y luego variantes, ids ascendentes, como services/inventario.js)
+  // para que una venta simultánea no pueda dejar el stock en negativo entre la lectura y el descuento.
+  const lock = transaction.LOCK?.UPDATE;
+  const ids = (prefijo) => [...neto.keys()].filter(k => k.startsWith(prefijo)).map(k => Number(k.slice(2))).sort((a, b) => a - b);
+
+  for (const id of ids('i:')) {
+    const cambio = neto.get(`i:${id}`);
+    const ins = await Insumo.findByPk(id, { transaction, lock });
+    if (cambio < 0 && ins && ins.Stock + cambio < 0) {
+      throw new ErrorCompra(`No se puede revertir el stock del insumo "${ins.Nombre}": tiene ${ins.Stock} unidad(es) y habría que descontar ${-cambio}. Parte de lo comprado ya fue consumido.`);
+    }
+  }
+  for (const id of ids('v:')) {
+    const cambio = neto.get(`v:${id}`);
+    const v = await InventarioProducto.findByPk(id, { transaction, lock });
+    if (cambio < 0 && v && v.Stock + cambio < 0) {
+      const prod = await Producto.findByPk(v.ProductoID, { attributes: ['Nombre'], transaction });
+      const nombre = prod?.Nombre ? `"${prod.Nombre}"` : `#${id}`;
+      throw new ErrorCompra(`No se puede revertir el stock de la variante ${nombre}: tiene ${v.Stock} unidad(es) y habría que descontar ${-cambio}. Parte de lo comprado ya fue vendido.`);
     }
   }
 }

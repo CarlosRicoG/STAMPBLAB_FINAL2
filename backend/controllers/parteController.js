@@ -1,4 +1,13 @@
 const { Parte } = require('../models');
+const { existeNombreEquivalente } = require('../utils/nombres');
+
+// Valida el nombre de una parte; devuelve el mensaje de error o null
+const errorNombre = (Nombre) => {
+    if (typeof Nombre !== 'string' || Nombre.trim() === '') return 'El nombre es obligatorio';
+    if (Nombre.trim().length > 255) return 'El nombre no puede pasar de 255 caracteres';
+    return null;
+};
+const MSG_DUPLICADO = 'Ya existe una parte con ese nombre (se ignoran mayúsculas y tildes)';
 
 // Obtener todas las partes
 exports.getAllPartes = async (req, res) => {
@@ -36,7 +45,13 @@ exports.createParte = async (req, res) => {
     try {
         const { Nombre } = req.body;
 
-        const nuevaParte = await Parte.create({ Nombre });
+        const errNombre = errorNombre(Nombre);
+        if (errNombre) return res.status(400).json({ estado: false, mensaje: errNombre, message: errNombre });
+        if (await existeNombreEquivalente(Parte, 'ParteID', Nombre, null)) {
+            return res.status(400).json({ estado: false, mensaje: MSG_DUPLICADO, message: MSG_DUPLICADO });
+        }
+
+        const nuevaParte = await Parte.create({ Nombre: Nombre.trim() });
 
         res.status(201).json({
             message: 'Parte creada exitosamente',
@@ -61,7 +76,13 @@ exports.updateParte = async (req, res) => {
             return res.status(404).json({ message: 'Parte no encontrada' });
         }
 
-        await parte.update({ Nombre });
+        const errNombre = errorNombre(Nombre);
+        if (errNombre) return res.status(400).json({ estado: false, mensaje: errNombre, message: errNombre });
+        if (await existeNombreEquivalente(Parte, 'ParteID', Nombre, parte.ParteID)) {
+            return res.status(400).json({ estado: false, mensaje: MSG_DUPLICADO, message: MSG_DUPLICADO });
+        }
+
+        await parte.update({ Nombre: Nombre.trim() });
 
         res.json({
             message: 'Parte actualizada exitosamente',

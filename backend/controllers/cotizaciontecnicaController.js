@@ -2,7 +2,9 @@
 const { 
     CotizacionTecnica, 
     DetalleCotizacion, 
-    Cotizacion 
+    Cotizacion,
+    Tecnica,
+    Parte
 } = require('../models');
 
 // IMPORTAR LA FUNCIÓN DESDE cotizacionController
@@ -106,7 +108,51 @@ exports.getCotizacionTecnicaById = async (req, res) => {
 // ============================================
 exports.createCotizacionTecnica = async (req, res) => {
     try {
-        const tecnica = await CotizacionTecnica.create(req.body);
+        // Lista blanca de campos: el resto del body se ignora
+        const { DetalleCotizacionID, TecnicaID, ParteID, ImagenDiseño, Observaciones, CostoTecnica } = req.body || {};
+        const esId = (v) => Number.isInteger(Number(v)) && Number(v) >= 1 && v !== '' && v !== null && typeof v !== 'boolean';
+        if (!esId(DetalleCotizacionID) || !esId(TecnicaID) || !esId(ParteID)) {
+            return res.status(400).json({ message: 'DetalleCotizacionID, TecnicaID y ParteID son obligatorios y deben ser números válidos' });
+        }
+        let costo = 0;
+        if (CostoTecnica !== undefined && CostoTecnica !== null && CostoTecnica !== '') {
+            costo = Number(CostoTecnica);
+            if (!Number.isFinite(costo) || costo < 0) {
+                return res.status(400).json({ message: 'El costo de la técnica no puede ser negativo' });
+            }
+            if (costo > 99999999.99) {
+                return res.status(400).json({ message: 'El costo de la técnica supera el máximo permitido' });
+            }
+        }
+        if (ImagenDiseño !== undefined && ImagenDiseño !== null && (typeof ImagenDiseño !== 'string' || ImagenDiseño.length > 255)) {
+            return res.status(400).json({ message: 'La imagen del diseño no es válida' });
+        }
+        if (Observaciones !== undefined && Observaciones !== null && typeof Observaciones !== 'string') {
+            return res.status(400).json({ message: 'Las observaciones deben ser texto' });
+        }
+
+        const detalle = await DetalleCotizacion.findByPk(DetalleCotizacionID, {
+            include: [{ model: Cotizacion, as: 'cotizacion' }]
+        });
+        if (!detalle) return res.status(400).json({ message: 'El detalle de cotización no existe' });
+        const estadoCot = detalle.cotizacion?.EstadoID;
+        if (estadoCot !== undefined && !ESTADOS_EDITABLES.includes(estadoCot)) {
+            return res.status(400).json({ message: MSG_CONGELADA });
+        }
+        if (!(await Tecnica.findByPk(TecnicaID))) return res.status(400).json({ message: 'La técnica no existe' });
+        if (!(await Parte.findByPk(ParteID))) return res.status(400).json({ message: 'La parte no existe' });
+
+        const tecnica = await CotizacionTecnica.create({
+            DetalleCotizacionID: Number(DetalleCotizacionID),
+            TecnicaID: Number(TecnicaID),
+            ParteID: Number(ParteID),
+            ImagenDiseño: ImagenDiseño || null,
+            Observaciones: Observaciones || null,
+            CostoTecnica: costo
+        });
+
+        // Igual que al editar/eliminar: el total de la cotización se recalcula
+        if (detalle.CotizacionID) await calcularValorTotalCotizacion(detalle.CotizacionID);
         res.status(201).json(tecnica);
     } catch (error) {
         res.status(500).json({ message: error.message });

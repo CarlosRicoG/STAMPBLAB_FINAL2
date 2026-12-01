@@ -13,6 +13,7 @@ const {
     Parte
 } = require('../models');
 const { ESTADO_COTIZACION } = require('../config/estados');
+const { esCantidadEntera, esPrecio } = require('../utils/validaciones');
 
 // Obtener todos los detalles de cotización
 exports.getAllDetalleCotizaciones = async (req, res) => {
@@ -106,6 +107,10 @@ exports.createDetalleCotizacion = async (req, res) => {
     try {
         const { CotizacionID, ProductoID, Cantidad, TraePrenda, PrendaDescripcion } = req.body;
 
+        if (!esCantidadEntera(Cantidad)) {
+            return res.status(400).json({ message: 'La cantidad debe ser un entero mayor o igual a 1' });
+        }
+
         // Validar que la cotización existe
         const cotizacion = await Cotizacion.findByPk(CotizacionID);
         if (!cotizacion) {
@@ -163,6 +168,12 @@ exports.updateDetalleCotizacion = async (req, res) => {
         if (PrecioUnitario !== undefined && PrecioUnitario !== null && !(parseFloat(PrecioUnitario) >= 0)) {
             return res.status(400).json({ message: 'El precio unitario no puede ser negativo' });
         }
+        if (PrecioUnitario !== undefined && PrecioUnitario !== null && !esPrecio(PrecioUnitario)) {
+            return res.status(400).json({ message: 'El precio unitario no es válido' });
+        }
+        if (Cantidad !== undefined && Cantidad !== null && !esCantidadEntera(Cantidad)) {
+            return res.status(400).json({ message: 'La cantidad debe ser un entero mayor o igual a 1' });
+        }
 
         // Si se va a actualizar el ProductoID, validar que existe
         if (ProductoID && ProductoID !== detalleCotizacion.ProductoID) {
@@ -177,7 +188,7 @@ exports.updateDetalleCotizacion = async (req, res) => {
 
         await detalleCotizacion.update({
             ProductoID: ProductoID || detalleCotizacion.ProductoID,
-            Cantidad: Cantidad || detalleCotizacion.Cantidad,
+            Cantidad: Cantidad !== undefined && Cantidad !== null ? Cantidad : detalleCotizacion.Cantidad,
             TraePrenda: TraePrenda !== undefined ? TraePrenda : detalleCotizacion.TraePrenda,
             PrendaDescripcion: PrendaDescripcion || detalleCotizacion.PrendaDescripcion,
             PrecioUnitario: PrecioUnitario !== undefined ? PrecioUnitario : detalleCotizacion.PrecioUnitario  // ← agregar

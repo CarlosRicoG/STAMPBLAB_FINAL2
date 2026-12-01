@@ -48,8 +48,11 @@ exports.createTalla = async (req, res) => {
     try {
         const { Nombre, Precio } = req.body;
 
-        if (!Nombre || Nombre.trim() === "") {
+        if (typeof Nombre !== 'string' || Nombre.trim() === "") {
             return res.status(400).json({ estado: false, mensaje: "El nombre es obligatorio" });
+        }
+        if (Nombre.trim().length > 255) {
+            return res.status(400).json({ estado: false, mensaje: "El nombre no puede pasar de 255 caracteres" });
         }
 
         const { error, precio } = resolverPrecio(Nombre, Precio, "El precio debe ser un número");
@@ -87,6 +90,9 @@ exports.updateTalla = async (req, res) => {
         const nombreFinal = Nombre !== undefined && Nombre !== null ? String(Nombre).trim() : talla.Nombre;
         if (!nombreFinal) {
             return res.status(400).json({ estado: false, mensaje: "El nombre es obligatorio" });
+        }
+        if (nombreFinal.length > 255) {
+            return res.status(400).json({ estado: false, mensaje: "El nombre no puede pasar de 255 caracteres" });
         }
 
         // Si no se envía Precio se conserva el actual

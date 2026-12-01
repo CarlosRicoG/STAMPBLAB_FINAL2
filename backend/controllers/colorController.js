@@ -48,7 +48,7 @@ const getColorById = async (req, res) => {
 const createColor = async (req, res) => {
     try {
         const { Nombre } = req.body;
-        if (!Nombre || Nombre.trim() === "") {
+        if (typeof Nombre !== 'string' || Nombre.trim() === "") {
             return res.status(400).json({ estado: false, mensaje: "El nombre es obligatorio" });
         }
         if (Nombre.trim().length > 50) {
@@ -72,7 +72,7 @@ const updateColor = async (req, res) => {
     try {
         const { Nombre } = req.body;
 
-        if (!Nombre || Nombre.trim() === "") {
+        if (typeof Nombre !== 'string' || Nombre.trim() === "") {
             return res.status(400).json({ estado: false, mensaje: "El nombre es obligatorio" });
         }
         if (Nombre.trim().length > 50) {
