@@ -1,6 +1,6 @@
 // Genera public/robots.txt y public/sitemap.xml antes de compilar.
 // Con VITE_SITE_URL (https://tu-dominio.com) incluye el sitemap; sin ella no publica un sitemap con dominio inventado.
-import { writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -13,7 +13,13 @@ const leerEnv = () => {
     return m ? m[1].trim() : '';
 };
 const sitio = leerEnv().replace(/\/+$/, '');
-const rutas = ['/', '/productosLanding', '/servicios', '/cotizacionesLanding', '/privacidad'];
+const guias = existsSync(join(raiz, 'public', 'guias'))
+    ? readdirSync(join(raiz, 'public', 'guias'), { withFileTypes: true })
+        .filter((d) => d.isDirectory() && existsSync(join(raiz, 'public', 'guias', d.name, 'index.html')))
+        .map((d) => `/guias/${d.name}/`)
+    : [];
+const rutas = ['/', '/productosLanding', '/servicios', '/cotizacionesLanding', '/privacidad',
+    ...(guias.length ? ['/guias/', ...guias] : [])];
 
 const robots = [
     'User-agent: *',

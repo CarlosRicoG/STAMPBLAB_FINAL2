@@ -220,6 +220,7 @@ const FooterComponent = () => {
                                     <Link to="/cotizacionesLanding" className="sl-footer-link">Cotizar</Link>
                                     <Link to="/productosLanding" className="sl-footer-link">Catálogo Productos</Link>
                                     <Link to="/servicios" className="sl-footer-link">Servicios</Link>
+                                    <a href="/guias/" className="sl-footer-link">Guías de estampado</a>
                                     <Link to="/privacidad" className="sl-footer-link">Política de privacidad</Link>
                                 </div>
                             </div>

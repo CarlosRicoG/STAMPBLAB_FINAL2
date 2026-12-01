@@ -14,5 +14,14 @@
 - Cotizar: /cotizacionesLanding
 - Política de tratamiento de datos: /privacidad
 
+## Guías (contenido educativo)
+- Índice: /guias/
+- Serigrafía vs sublimación vs vinilo: /guias/serigrafia-vs-sublimacion-vs-vinilo/
+- Cómo preparar tu diseño para estampar: /guias/como-preparar-tu-diseno-para-estampar/
+- Telas y tallas para camisetas estampadas: /guias/telas-y-tallas-para-camisetas-estampadas/
+- Cuidado de camisetas estampadas: /guias/cuidado-de-camisetas-estampadas/
+- Camisetas para empresas y eventos: /guias/camisetas-para-empresas-y-eventos/
+- Emprender una marca de ropa con estampados en Colombia: /guias/emprender-marca-de-ropa-estampados-colombia/
+
 ## Notas
 - Las áreas de cuenta y el panel administrativo son privadas y no deben indexarse.

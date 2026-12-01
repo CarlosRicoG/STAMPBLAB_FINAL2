@@ -20,3 +20,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
+Sitemap: https://ejemplo.test/sitemap.xml
