@@ -40,7 +40,7 @@ const si = (n, c, d = '') => { if (!c) bad++; console.log((c ? 'OK   ' : 'FALLA'
 
         console.log('--- cambiar la contraseña cierra TODAS las sesiones');
         const a = await login(), b = await login();
-        exp('cambiar la clave desde Editar perfil', await call('PUT', '/usuarios/' + doc, { Nombre: 'ZZ Sesiones', Telefono: '3001112222', Direccion: 'x', Contraseña: 'Nueva12345' }, a), 200);
+        exp('cambiar la clave desde Editar perfil', await call('PUT', '/usuarios/' + doc, { Nombre: 'ZZ Sesiones', Telefono: '3001112222', Direccion: 'x', Contraseña: 'Nueva12345', ContraseñaActual: 'Sesion12345' }, a), 200);
         exp('la sesión que la cambió queda cerrada', await call('GET', '/usuarios/' + doc, null, a), 401);
         exp('las demás sesiones abiertas con la clave anterior también', await call('GET', '/usuarios/' + doc, null, b), 401);
         const c = await login('Nueva12345');
