@@ -26,3 +26,6 @@ dist-ssr
 
 .env
 
+
+# generado por scripts/seo.mjs (depende de VITE_SITE_URL)
+/public/sitemap.xml
