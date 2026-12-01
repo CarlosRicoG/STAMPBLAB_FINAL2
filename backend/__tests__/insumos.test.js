@@ -1,4 +1,5 @@
 jest.mock('../models', () => ({
+    sequelize: { transaction: jest.fn(async () => ({ commit: jest.fn(), rollback: jest.fn().mockResolvedValue(), LOCK: { UPDATE: 'UPDATE' } })) },
     Insumo: { findAll: jest.fn(), findByPk: jest.fn(), create: jest.fn() },
     Producto: {},
     DetalleCompra: { count: jest.fn() },

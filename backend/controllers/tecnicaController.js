@@ -3,6 +3,9 @@ const { existeNombreEquivalente } = require('../utils/nombres');
 const log = require('../utils/log');
 const { Tecnica } = require('../models');
 
+// Coerción correcta: Boolean("false") daría true
+const aBooleano = (v) => v === true || v === 1 || ['true', '1'].includes(String(v).toLowerCase());
+
 exports.getAllTecnicas = async (req, res) => {
     try {
         const tecnicas = await Tecnica.findAll();
@@ -45,14 +48,22 @@ exports.createTecnica = async (req, res) => {
         const { Nombre, Descripcion, imagenTecnica, Estado } = req.body;
 
         // Validaciones
-        if (!Nombre || !Nombre.trim()) {
+        if (typeof Nombre !== 'string' || !Nombre.trim()) {
             return res.status(400).json({ 
                 estado: false, 
                 message: 'El nombre es obligatorio' 
             });
         }
-
-        if (!imagenTecnica || !imagenTecnica.trim()) {
+        if (Nombre.trim().length > 100) {
+            return res.status(400).json({ estado: false, message: 'El nombre no puede pasar de 100 caracteres' });
+        }
+        if (Descripcion !== undefined && Descripcion !== null && typeof Descripcion !== 'string') {
+            return res.status(400).json({ estado: false, message: 'La descripción debe ser texto' });
+        }
+        if (Descripcion && Descripcion.trim().length > 500) {
+            return res.status(400).json({ estado: false, message: 'La descripción no puede pasar de 500 caracteres' });
+        }
+        if (typeof imagenTecnica !== 'string' || !imagenTecnica.trim()) {
             return res.status(400).json({ 
                 estado: false, 
                 message: 'La imagen es obligatoria' 
@@ -68,7 +79,7 @@ exports.createTecnica = async (req, res) => {
             Nombre: Nombre.trim(),
             Descripcion: Descripcion ? Descripcion.trim() : "",
             imagenTecnica: normalizar(imagenTecnica.trim(), 'tecnicas'),
-            Estado: Estado !== undefined ? Boolean(Estado) : true
+            Estado: Estado !== undefined ? aBooleano(Estado) : true
         });
 
         log('Técnica creada con ID:', nuevaTecnica.TecnicaID);
@@ -117,6 +128,16 @@ exports.updateTecnica = async (req, res) => {
 
         // Preparar datos para actualizar
         const updateData = {};
+
+        if (Nombre !== undefined && (typeof Nombre !== 'string' || !Nombre.trim() || Nombre.trim().length > 100)) {
+            return res.status(400).json({ estado: false, message: 'El nombre es obligatorio y no puede pasar de 100 caracteres' });
+        }
+        if (Descripcion !== undefined && (typeof Descripcion !== 'string' || Descripcion.trim().length > 500)) {
+            return res.status(400).json({ estado: false, message: 'La descripción debe ser texto de máximo 500 caracteres' });
+        }
+        if (imagenTecnica !== undefined && typeof imagenTecnica !== 'string') {
+            return res.status(400).json({ estado: false, message: 'La imagen no es válida' });
+        }
         
         if (Nombre !== undefined) {
             updateData.Nombre = Nombre.trim();
@@ -134,7 +155,7 @@ exports.updateTecnica = async (req, res) => {
         }
         
         if (Estado !== undefined) {
-            updateData.Estado = Boolean(Estado);
+            updateData.Estado = aBooleano(Estado);
         }
 
         log('Datos a actualizar:', Object.keys(updateData));

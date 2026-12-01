@@ -217,17 +217,23 @@ exports.crearVenta = async (req, res) => {
         return res.status(400).json({ error: "No se puede asignar un pedido al administrador; elige un cliente", message: "No se puede asignar un pedido al administrador; elige un cliente" });
     }
 
+    // El costo de envío lo fija el servidor (el cliente no lo decide)
+    const costoEnvio = tipoEntrega === 'envio' && !esAdmin(req) ? configuracion.leer().costoEnvio : 0;
+    // La columna Total es DECIMAL(10,2): un valor mayor reventaría con 500 al insertar
+    const totalFinal = (Number(Total) || 0) + costoEnvio;
+    if (totalFinal > 99999999.99) {
+        return res.status(400).json({ error: "El total del pedido supera el máximo permitido", message: "El total del pedido supera el máximo permitido" });
+    }
+
     const t = await sequelize.transaction();
     try {
         // Bloquea las variantes, valida y descuenta el stock (asigna InventarioID a cada línea)
         await inventario.reservar(detalles, t);
 
-        // El costo de envío lo fija el servidor (el cliente no lo decide)
-        const costoEnvio = tipoEntrega === 'envio' && !esAdmin(req) ? configuracion.leer().costoEnvio : 0;
         const nuevaVenta = await Venta.create({
             DocumentoID,
             Subtotal,
-            Total: (Number(Total) || 0) + costoEnvio,
+            Total: totalFinal,
             TipoEntrega: tipoEntrega,
             CostoEnvio: costoEnvio,
             ContactoNombre: cliente.Nombre, ContactoTelefono: cliente.Telefono, ContactoDireccion: cliente.Direccion,

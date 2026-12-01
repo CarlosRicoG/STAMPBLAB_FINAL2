@@ -1,4 +1,5 @@
 const { CotizacionInsumo, DetalleCotizacion, Insumo } = require('../models');
+const { esCantidadDecimal } = require('../utils/validaciones');
 
 // Obtener todas las cotizaciones de insumos
 exports.getAllCotizacionInsumos = async (req, res) => {
@@ -46,6 +47,10 @@ exports.createCotizacionInsumo = async (req, res) => {
     try {
         const { DetalleCotizacionID, InsumoID, CantidadRequerida } = req.body;
 
+        if (!esCantidadDecimal(CantidadRequerida)) {
+            return res.status(400).json({ message: 'La cantidad requerida debe ser un número mayor a 0' });
+        }
+
         const nuevaCotizacionInsumo = await CotizacionInsumo.create({
             DetalleCotizacionID,
             InsumoID,
@@ -68,6 +73,9 @@ exports.createCotizacionInsumo = async (req, res) => {
 exports.updateCotizacionInsumo = async (req, res) => {
     try {
         const { CantidadRequerida } = req.body;
+        if (CantidadRequerida !== undefined && CantidadRequerida !== null && !esCantidadDecimal(CantidadRequerida)) {
+            return res.status(400).json({ message: 'La cantidad requerida debe ser un número mayor a 0' });
+        }
 
         const cotizacionInsumo = await CotizacionInsumo.findByPk(req.params.id);
 
@@ -76,7 +84,7 @@ exports.updateCotizacionInsumo = async (req, res) => {
         }
 
         await cotizacionInsumo.update({
-            CantidadRequerida: CantidadRequerida || cotizacionInsumo.CantidadRequerida
+            CantidadRequerida: CantidadRequerida !== undefined && CantidadRequerida !== null ? CantidadRequerida : cotizacionInsumo.CantidadRequerida
         });
 
         res.json({

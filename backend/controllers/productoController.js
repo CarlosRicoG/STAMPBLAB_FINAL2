@@ -3,11 +3,17 @@ const { aUrlPublica, normalizar, borrarSiEsLocal } = require('../utils/imagenes'
 const { Producto, InventarioProducto, Color, Talla, Insumo } = require('../models');
 const { Op } = require('sequelize');   
 
+const PRECIO_MAX = 99999999.99; // columna DECIMAL(10,2)
+const errorPrecio = (n) => (isNaN(n) || n < 0 ? 'El precio base debe ser un número mayor o igual a 0'
+    : n > PRECIO_MAX ? 'El precio base no puede superar 99.999.999,99' : null);
+
 exports.getAllProductos = async (req, res) => {
     try {
         // ── Parámetros de paginación y búsqueda ──
         const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.max(1, parseInt(req.query.limit) || (req.query.page ? 10 : 100000)); // sin page/limit: devuelve todo
+        const limit = req.query.limit || req.query.page
+            ? Math.min(1000, Math.max(1, parseInt(req.query.limit) || 10)) // tope 1000 por consulta
+            : 100000; // sin page/limit: devuelve todo
         const search = (req.query.search || "").trim();
         const offset = (page - 1) * limit;
 
@@ -62,11 +68,14 @@ exports.createProducto = async (req, res) => {
         const { Nombre, Descripcion, PrecioBase, ImagenProducto } = req.body;
 
         // Validación
-        if (!Nombre || !Nombre.trim()) {
+        if (typeof Nombre !== 'string' || !Nombre.trim()) {
             return res.status(400).json({
                 estado: false,
                 mensaje: 'El nombre del producto es obligatorio'
             });
+        }
+        if (Descripcion !== undefined && Descripcion !== null && typeof Descripcion !== 'string') {
+            return res.status(400).json({ estado: false, mensaje: 'La descripción debe ser texto' });
         }
 
         if (PrecioBase === undefined || PrecioBase === null) {
@@ -77,11 +86,9 @@ exports.createProducto = async (req, res) => {
         }
 
         const precioBaseNum = parseFloat(PrecioBase);
-        if (isNaN(precioBaseNum) || precioBaseNum < 0) {
-            return res.status(400).json({
-                estado: false,
-                mensaje: 'El precio base debe ser un número mayor o igual a 0'
-            });
+        const msgPrecio = errorPrecio(precioBaseNum);
+        if (msgPrecio) {
+            return res.status(400).json({ estado: false, mensaje: msgPrecio });
         }
 
         const nuevoProducto = await Producto.create({
@@ -125,13 +132,17 @@ exports.updateProducto = async (req, res) => {
 
         // Validación de precio base si se envía
         if (PrecioBase !== undefined && PrecioBase !== null) {
-            const precioBaseNum = parseFloat(PrecioBase);
-            if (isNaN(precioBaseNum) || precioBaseNum < 0) {
-                return res.status(400).json({
-                    estado: false,
-                    mensaje: 'El precio base debe ser un número mayor o igual a 0'
-                });
+            const msgPrecio = errorPrecio(parseFloat(PrecioBase));
+            if (msgPrecio) {
+                return res.status(400).json({ estado: false, mensaje: msgPrecio });
             }
+        }
+        // Un nombre enviado no puede ser vacío ni de otro tipo (si no se envía, se conserva)
+        if (Nombre !== undefined && Nombre !== null && Nombre !== '' && (typeof Nombre !== 'string' || !Nombre.trim())) {
+            return res.status(400).json({ estado: false, mensaje: 'El nombre del producto no puede estar vacío' });
+        }
+        if (Descripcion !== undefined && Descripcion !== null && typeof Descripcion !== 'string') {
+            return res.status(400).json({ estado: false, mensaje: 'La descripción debe ser texto' });
         }
 
         const imagenAnterior = producto.getDataValue('ImagenProducto');
@@ -140,7 +151,7 @@ exports.updateProducto = async (req, res) => {
         await producto.update({
             Nombre: Nombre ? Nombre.trim() : producto.Nombre,
             Descripcion: Descripcion !== undefined ? (Descripcion ? Descripcion.trim() : null) : producto.Descripcion,
-            PrecioBase: PrecioBase !== undefined ? parseFloat(PrecioBase) : producto.PrecioBase,
+            PrecioBase: PrecioBase !== undefined && PrecioBase !== null ? parseFloat(PrecioBase) : producto.PrecioBase,
             ImagenProducto: imagenNueva
         });
         if (imagenNueva !== imagenAnterior) borrarSiEsLocal(imagenAnterior);

@@ -1,4 +1,4 @@
-const { Insumo, Producto, DetalleCompra, InventarioProducto } = require('../models');
+const { sequelize, Insumo, Producto, DetalleCompra, InventarioProducto } = require('../models');
 const { existeNombreEquivalente } = require('../utils/nombres');
 
 // =========================================================
@@ -105,33 +105,41 @@ exports.createInsumo = async (req, res) => {
 // Actualizar un insumo (Nodos: 1 al 17)
 // =========================================================
 exports.updateInsumo = async (req, res) => {
+  const t = await sequelize.transaction();
   try {                                                                                 // 1
     const { Nombre, Stock, Estado, Tipo, PrecioTela } = req.body;
 
-    const insumo = await Insumo.findByPk(req.params.id);                                // 2
+    // Se bloquea la fila: el Stock se escribe en valor absoluto y no debe pisar una compra simultánea
+    const insumo = await Insumo.findByPk(req.params.id, { transaction: t, lock: t.LOCK?.UPDATE });   // 2
 
     if (!insumo) {                                                                      // 3
+      await t.rollback();
       return res.status(404).json({ message: 'Insumo no encontrado' });                 // 4
     }
 
     if (Stock !== undefined && Stock !== null && Stock !== '') {
       const st = Number(Stock);
       if (!Number.isInteger(st) || st < 0) {
+        await t.rollback();
         return res.status(400).json({ message: 'El Stock debe ser un número entero mayor o igual a 0.' });
       }
     }
 
-    if (Nombre && await existeNombreEquivalente(Insumo, 'InsumoID', Nombre, insumo.InsumoID)) {
+    const nombreLimpio = Nombre ? String(Nombre).trim() : '';
+    if (nombreLimpio && await existeNombreEquivalente(Insumo, 'InsumoID', nombreLimpio, insumo.InsumoID)) {
+      await t.rollback();
       return res.status(400).json({ message: 'Ya existe un insumo con ese nombre (se ignoran mayúsculas y tildes).' });
     }
 
     // Si el tipo se cambia a 'Tela', entonces precio debe ser válido
     if (Tipo && String(Tipo).toLowerCase() === 'tela') {                                // 5
       if (PrecioTela === undefined || PrecioTela === null || PrecioTela === '') {       // 6
+        await t.rollback();
         return res.status(400).json({ message: 'El precio de la tela es obligatorio para insumos de tipo Tela.' });       // 7
       }
       const p = parseFloat(PrecioTela);
       if (Number.isNaN(p) || p < 0) {                                                   // 8
+        await t.rollback();
         return res.status(400).json({ message: 'El precio de la tela debe ser un número mayor o igual a 0.' });          // 9
       }
     }
@@ -146,19 +154,25 @@ exports.updateInsumo = async (req, res) => {
       }
     }
 
+    const nuevoEstado = Estado === undefined
+      ? insumo.Estado
+      : (Estado === true || Estado === 1 || Estado === '1' || String(Estado).toLowerCase() === 'true');
+
     await insumo.update({                                                               // 14
-      Nombre: Nombre || insumo.Nombre,
+      Nombre: nombreLimpio || insumo.Nombre,
       Stock: Stock !== undefined && Stock !== null && Stock !== '' ? parseInt(Stock, 10) : insumo.Stock,
-      Estado: Estado !== undefined ? Estado : insumo.Estado,
+      Estado: nuevoEstado,
       Tipo: Tipo || insumo.Tipo,
       ...(precioTelaProcessed !== undefined ? { PrecioTela: precioTelaProcessed } : {})
-    });
+    }, { transaction: t });
+    await t.commit();
 
     res.json({                                                                          // 15
       message: 'Insumo actualizado exitosamente',
       insumo
     });
   } catch (error) {                                                                     // 16
+    await t.rollback().catch(() => {});
     res.status(500).json({
       message: 'Error al actualizar insumo',
       error: error.message

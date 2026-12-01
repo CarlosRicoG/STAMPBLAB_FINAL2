@@ -1,4 +1,5 @@
 const { CotizacionColor, DetalleCotizacion, Color } = require('../models');
+const { esCantidadEntera } = require('../utils/validaciones');
 
 // Obtener todas las cotizaciones de colores
 exports.getAllCotizacionColores = async (req, res) => {
@@ -46,6 +47,10 @@ exports.createCotizacionColor = async (req, res) => {
     try {
         const { DetalleCotizacionID, ColorID, Cantidad } = req.body;
 
+        if (!esCantidadEntera(Cantidad)) {
+            return res.status(400).json({ message: 'La cantidad debe ser un entero mayor o igual a 1' });
+        }
+
         const nuevaCotizacionColor = await CotizacionColor.create({
             DetalleCotizacionID,
             ColorID,
@@ -68,6 +73,9 @@ exports.createCotizacionColor = async (req, res) => {
 exports.updateCotizacionColor = async (req, res) => {
     try {
         const { Cantidad } = req.body;
+        if (Cantidad !== undefined && Cantidad !== null && !esCantidadEntera(Cantidad)) {
+            return res.status(400).json({ message: 'La cantidad debe ser un entero mayor o igual a 1' });
+        }
 
         const cotizacionColor = await CotizacionColor.findByPk(req.params.id);
 
@@ -76,7 +84,7 @@ exports.updateCotizacionColor = async (req, res) => {
         }
 
         await cotizacionColor.update({
-            Cantidad: Cantidad || cotizacionColor.Cantidad
+            Cantidad: Cantidad !== undefined && Cantidad !== null ? Cantidad : cotizacionColor.Cantidad
         });
 
         res.json({
