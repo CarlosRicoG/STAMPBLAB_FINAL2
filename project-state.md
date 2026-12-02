@@ -31,6 +31,14 @@ Validación completa (pruebas, integración, E2E y lectura de código del flujo 
 - **Limpieza:** se borró `FormularioCompra.jsx` (inalcanzable, con datos bancarios de relleno) y los `console.log` de compras, tallas e insumos.
 - No tocado: `.env.example` (solo lectura en el entorno; faltan las líneas `PAGO_*` y `ZONA_HORARIA`), `NODE_ENV`/`ADMIN_PASSWORD` por defecto del compose, contraentrega, varios administradores, paginar el resto de listados, comprobantes como archivo, Ola 4.
 
+## Revisiones 2 y 3, SEO y mejoras de frontend (2026-12, PRs #2 a #6)
+- **Contraseñas/secretos (#2):** `ADMIN_PASSWORD`, `DB_ROOT_PASSWORD`, `DB_PASSWORD` y `JWT_SECRET` son obligatorias en el compose (`${VAR:?}`); el seed-base rechaza `Admin123*`/`cambiar` en producción. Hay una clave de app de Gmail en el historial viejo de git: **revocarla** en Google (la limpieza del historial requiere force-push y aprobación expresa).
+- **Cuentas y cotizaciones (#3):** un no-admin debe enviar `ContraseñaActual` para cambiar correo o contraseña; el cambio de rol revoca sesiones; recuperación por `services/correo.js`; aprobar cotización recalcula el total en transacción.
+- **Stock y validación (#4):** bloqueos `LOCK.UPDATE` ordenados en compras, inventario e insumos; entradas inválidas dan 400 en vez de 500; 409 ante claves foráneas. `resolverId` (qué variante se descuenta sin tela) sigue sin decidir.
+- **SEO/GEO (#5):** meta/Open Graph/JSON-LD, `robots.txt` y `sitemap.xml` generados en prebuild (sitemap solo con `VITE_SITE_URL`), `llms.txt`, 6 guías HTML estáticas en `public/guias`; `serve.json` sin fallback SPA sobre `/guias`. Falta dominio real, teléfono, dirección, redes e imagen 1200×630.
+- **Frontend (#6):** precios con `es-CO` fijo (antes `toLocaleString()` dependía del idioma del navegador); avisos cuando fallan cargas de clientes/productos en NuevaVenta, productos de la tienda y estados de venta; `testTimeout` 30 s para equipos lentos.
+- Línea base: vitest 196/196 · lint y build en verde. E2E en navegador no corrido en esta etapa (poca memoria local).
+
 ## Decisiones pendientes
 - Contraentrega: hoy hay que marcar "Pagada" para producir (decisión de negocio).
 - Más de un administrador / rol "operador" con permisos reales (el backend solo distingue `RolID === 1`).

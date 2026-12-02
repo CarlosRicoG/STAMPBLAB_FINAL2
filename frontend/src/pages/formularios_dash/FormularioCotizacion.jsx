@@ -567,7 +567,7 @@ const FormularioCotizacion = ({ onClose, onActualizar }) => {
         const clienteNombre = usuarios.find(u => u.DocumentoID === parseInt(documentoID))?.Nombre;
         const confirmacion = await swalEncima({
             title: "¿Crear cotización?",
-            html: `<p><strong>Cliente:</strong> ${escapeHtml(clienteNombre)}</p><p><strong>Productos:</strong> ${carritoProductos.length}</p><p><strong>Total:</strong> $${calcularTotalCarrito().toLocaleString()}</p>`,
+            html: `<p><strong>Cliente:</strong> ${escapeHtml(clienteNombre)}</p><p><strong>Productos:</strong> ${carritoProductos.length}</p><p><strong>Total:</strong> $${calcularTotalCarrito().toLocaleString("es-CO")}</p>`,
             icon: "question", showCancelButton: true,
             confirmButtonColor: C.success, cancelButtonColor: C.muted,
             confirmButtonText: "Sí, crear", cancelButtonText: "Revisar",
@@ -780,7 +780,7 @@ const FormularioCotizacion = ({ onClose, onActualizar }) => {
                                                     )}
                                                     <div>
                                                         <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 15 }}>{productoSeleccionado.Nombre}</p>
-                                                        <Badge type="navy">${(parseFloat(productoSeleccionado.PrecioBase) || 0).toLocaleString()} base</Badge>
+                                                        <Badge type="navy">${(parseFloat(productoSeleccionado.PrecioBase) || 0).toLocaleString("es-CO")} base</Badge>
                                                     </div>
                                                 </div>
                                             )}
@@ -825,7 +825,7 @@ const FormularioCotizacion = ({ onClose, onActualizar }) => {
                                                                     <Label required>Talla</Label>
                                                                     <Select value={tallaID} onChange={e => handleSeleccionarTalla(e.target.value)} disabled={!colorID}>
                                                                         <option value="">Seleccionar...</option>
-                                                                        {tallasDisponibles.map(t => <option key={t.TallaID} value={t.TallaID}>{t.Nombre} — ${(t.Precio || 0).toLocaleString()}</option>)}
+                                                                        {tallasDisponibles.map(t => <option key={t.TallaID} value={t.TallaID}>{t.Nombre} — ${(t.Precio || 0).toLocaleString("es-CO")}</option>)}
                                                                     </Select>
                                                                     {!colorID && <p style={{ margin: "4px 0 0", fontSize: 11, color: C.muted }}>Selecciona color primero</p>}
                                                                 </div>
@@ -833,7 +833,7 @@ const FormularioCotizacion = ({ onClose, onActualizar }) => {
                                                                     <Label required>Tipo de Tela</Label>
                                                                     <Select value={telaID} onChange={e => setTelaID(e.target.value)} disabled={!tallaID}>
                                                                         <option value="">Seleccionar...</option>
-                                                                        {telasDisponibles.map(t => <option key={t.InsumoID} value={t.InsumoID}>{t.Nombre} +${(t.PrecioTela || 0).toLocaleString()}</option>)}
+                                                                        {telasDisponibles.map(t => <option key={t.InsumoID} value={t.InsumoID}>{t.Nombre} +${(t.PrecioTela || 0).toLocaleString("es-CO")}</option>)}
                                                                     </Select>
                                                                     {!tallaID && <p style={{ margin: "4px 0 0", fontSize: 11, color: C.muted }}>Selecciona talla primero</p>}
                                                                 </div>

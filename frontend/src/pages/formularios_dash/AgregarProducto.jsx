@@ -213,7 +213,7 @@ const AgregarProducto = () => {
         <label style="font-size:12px;font-weight:700;color:#374151">Tela</label>
         <select id="tela" class="form-select mb-3">
           <option value="">Sin tela</option>
-          ${telas.map(t => `<option value="${t.InsumoID}" ${v.TelaID === t.InsumoID ? "selected" : ""}>${escapeHtml(t.Nombre)} ($${parseFloat(t.PrecioTela || 0).toLocaleString()})</option>`).join("")}
+          ${telas.map(t => `<option value="${t.InsumoID}" ${v.TelaID === t.InsumoID ? "selected" : ""}>${escapeHtml(t.Nombre)} ($${parseFloat(t.PrecioTela || 0).toLocaleString("es-CO")})</option>`).join("")}
         </select>
         <label style="font-size:12px;font-weight:700;color:#374151">Stock</label>
         <input type="number" id="stock" class="form-control mb-3" value="${v.Stock}" min="0">
@@ -506,7 +506,7 @@ const AgregarProducto = () => {
                                         <h5 style={{ margin: "0 0 4px", color: C.navy, fontWeight: 800 }}>{producto.Nombre}</h5>
                                         <p style={{ color: C.muted, fontSize: 13, margin: "0 0 14px" }}>{producto.Descripcion || "Sin descripción"}</p>
                                         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                                            <Badge type="navy">${(productoCreado.PrecioBase || 0).toLocaleString()} base</Badge>
+                                            <Badge type="navy">${(productoCreado.PrecioBase || 0).toLocaleString("es-CO")} base</Badge>
                                             <Badge type="accent">{variantes.length} variante{variantes.length !== 1 ? "s" : ""}</Badge>
                                             <Badge type="success">Stock: {variantes.reduce((a, v) => a + (v.Stock || 0), 0)}</Badge>
                                         </div>
@@ -544,7 +544,7 @@ const AgregarProducto = () => {
                                                 <Label>Tela</Label>
                                                 <SelectField value={nuevaVariante.TelaID} onChange={e => setNuevaVariante(p => ({ ...p, TelaID: e.target.value }))}>
                                                     <option value="">Sin tela</option>
-                                                    {telas.map(t => <option key={t.InsumoID} value={t.InsumoID}>{t.Nombre} (${parseFloat(t.PrecioTela || 0).toLocaleString()})</option>)}
+                                                    {telas.map(t => <option key={t.InsumoID} value={t.InsumoID}>{t.Nombre} (${parseFloat(t.PrecioTela || 0).toLocaleString("es-CO")})</option>)}
                                                 </SelectField>
                                             </div>
                                             <div>
@@ -596,9 +596,9 @@ const AgregarProducto = () => {
                                                             <td style={{ padding: "11px 14px", color: C.muted }}>{v.nombreTalla}</td>
                                                             <td style={{ padding: "11px 14px" }}><Badge type={v.TelaID ? "accent" : "muted"}>{v.nombreTela}</Badge></td>
                                                             <td style={{ padding: "11px 14px" }}>
-                                                                <span style={{ fontWeight: 700, color: C.success }}>${calcPrecio(v.TallaID, v.TelaID).toLocaleString()}</span>
+                                                                <span style={{ fontWeight: 700, color: C.success }}>${calcPrecio(v.TallaID, v.TelaID).toLocaleString("es-CO")}</span>
                                                                 <br />
-                                                                <small style={{ color: C.muted, fontSize: 10 }}>Base: ${parseFloat(productoCreado.PrecioBase || 0).toLocaleString()} + T: ${parseFloat(v.precioTalla || 0).toLocaleString()} + Te: ${parseFloat(v.precioTela || 0).toLocaleString()}</small>
+                                                                <small style={{ color: C.muted, fontSize: 10 }}>Base: ${parseFloat(productoCreado.PrecioBase || 0).toLocaleString("es-CO")} + T: ${parseFloat(v.precioTalla || 0).toLocaleString("es-CO")} + Te: ${parseFloat(v.precioTela || 0).toLocaleString("es-CO")}</small>
                                                             </td>
                                                             <td style={{ padding: "11px 14px", textAlign: "center" }}>
                                                                 <Badge type={v.Stock > 10 ? "success" : v.Stock > 0 ? "warning" : "danger"}>{v.Stock}</Badge>

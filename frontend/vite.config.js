@@ -78,6 +78,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.js'],
     include: ['src/**/*.test.{js,jsx}'],
+    // Margen para equipos lentos o con poca memoria: el valor por defecto (5 s) daba falsos rojos.
+    testTimeout: 30000,
+    hookTimeout: 30000,
     env: { VITE_API_URL: 'http://api.test' },
   },
 })
