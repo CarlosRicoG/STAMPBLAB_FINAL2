@@ -57,6 +57,7 @@ const useRecargarSinSesion = () => {
     }, []);
 };
 
+import Seo from "../components/Seo";
 const AppRoutes = () => {
     useRecargarSinSesion();
     const location = useLocation();
@@ -65,6 +66,7 @@ const AppRoutes = () => {
     return (
 
         <ErrorBoundary key={location.pathname}>
+        <Seo />
         <Suspense fallback={<Cargando />}>
 
         <Routes>

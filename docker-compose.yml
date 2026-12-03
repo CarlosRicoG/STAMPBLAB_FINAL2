@@ -105,6 +105,7 @@ services:
       args:
         # URL del backend tal como la ve el NAVEGADOR (se incrusta al compilar)
         VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
     image: stamplab-frontend:1.0
     container_name: react_frontend
     restart: unless-stopped

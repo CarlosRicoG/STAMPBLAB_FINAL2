@@ -131,7 +131,7 @@ jobs:
       - name: Servir el frontend
         working-directory: frontend
         run: |
-          nohup npx --yes serve@14 -s dist -l 5173 -c "$PWD/serve.json" > serve.log 2>&1 &
+          nohup npx --yes serve@14 dist -l 5173 -c "$PWD/serve.json" > serve.log 2>&1 &
           for i in $(seq 1 30); do
             curl -sf http://127.0.0.1:5173/login > /dev/null && exit 0
             sleep 2

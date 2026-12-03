@@ -6,6 +6,8 @@ RUN npm ci
 COPY . .
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_SITE_URL
+ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN npm run build
 
 # Etapa 2: servir los archivos estaticos (SPA: cualquier ruta devuelve index.html)
@@ -16,4 +18,4 @@ COPY --from=builder /app/dist ./dist
 COPY serve.json ./serve.json
 USER node
 EXPOSE 3000
-CMD ["serve", "-s", "dist", "-l", "3000", "-c", "/app/serve.json"]
+CMD ["serve", "dist", "-l", "3000", "-c", "/app/serve.json"]

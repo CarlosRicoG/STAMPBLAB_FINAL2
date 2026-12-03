@@ -1,4 +1,8 @@
 {
+  "rewrites": [
+    { "source": "/!(guias)", "destination": "/index.html" },
+    { "source": "/!(guias)/**", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "**",

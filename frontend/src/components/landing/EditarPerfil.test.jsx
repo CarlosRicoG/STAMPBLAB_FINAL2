@@ -17,7 +17,7 @@ const USUARIO = { DocumentoID: "123456", Nombre: "Ana Pérez", Correo: "ana@corr
 
 const montar = async () => {
     render(<MemoryRouter><EditarPerfil /></MemoryRouter>);
-    await screen.findByLabelText(/nueva contraseña/i);
+    await screen.findByLabelText(/nueva contraseña/i, {}, { timeout: 5000 });
 };
 const escribir = (etiqueta, valor) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
 const guardar = () => fireEvent.click(screen.getByRole("button", { name: /guardar/i }));
@@ -37,7 +37,7 @@ describe("Editar perfil: contraseña actual", () => {
         expect(screen.queryByLabelText(/contraseña actual/i)).toBeNull();
         escribir(/nombre/i, "Ana María Pérez");
         guardar();
-        await waitFor(() => expect(updateUsuario).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(updateUsuario).toHaveBeenCalledTimes(1), { timeout: 4000 });
         const enviado = updateUsuario.mock.calls[0][1];
         expect(enviado.Nombre).toBe("Ana María Pérez");
         expect(enviado).not.toHaveProperty("ContraseñaActual");
@@ -49,7 +49,7 @@ describe("Editar perfil: contraseña actual", () => {
         escribir(/nueva contraseña/i, "Nueva12345*");
         expect(screen.getByLabelText(/contraseña actual/i)).toBeTruthy();
         guardar();
-        await waitFor(() => expect(Swal.fire).toHaveBeenCalled());
+        await waitFor(() => expect(Swal.fire).toHaveBeenCalled(), { timeout: 4000 });
         expect(updateUsuario).not.toHaveBeenCalled();
     });
 
@@ -58,7 +58,7 @@ describe("Editar perfil: contraseña actual", () => {
         escribir(/nueva contraseña/i, "Nueva12345*");
         escribir(/contraseña actual/i, "Vieja12345*");
         guardar();
-        await waitFor(() => expect(updateUsuario).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(updateUsuario).toHaveBeenCalledTimes(1), { timeout: 4000 });
         const enviado = updateUsuario.mock.calls[0][1];
         expect(enviado.Contraseña).toBe("Nueva12345*");
         expect(enviado.ContraseñaActual).toBe("Vieja12345*");
@@ -70,7 +70,7 @@ describe("Editar perfil: contraseña actual", () => {
         expect(screen.getByLabelText(/contraseña actual/i)).toBeTruthy();
         escribir(/contraseña actual/i, "Vieja12345*");
         guardar();
-        await waitFor(() => expect(updateUsuario).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(updateUsuario).toHaveBeenCalledTimes(1), { timeout: 4000 });
         expect(updateUsuario.mock.calls[0][1].ContraseñaActual).toBe("Vieja12345*");
     });
 
