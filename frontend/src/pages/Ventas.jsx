@@ -81,7 +81,10 @@ const Ventas = () => {
 
     const loadEstadosVenta = async () => {
         try { setEstadosVenta((await getEstadosVenta()) || []); }
-        catch (e) { console.error(e); }
+        catch (e) {
+            console.error(e);
+            Swal.fire({ icon: "error", title: "No se pudieron cargar los estados de venta", text: "Recarga la página e intenta de nuevo." });
+        }
     };
 
     const nombreEstado = (venta) =>

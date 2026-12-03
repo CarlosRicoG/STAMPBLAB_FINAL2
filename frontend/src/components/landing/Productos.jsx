@@ -68,7 +68,10 @@ const ProductosLanding = () => {
             const data = pRes.datos || pRes;
             setProductos(data.filter(p => p.inventario?.some(i => i.Stock > 0 && i.Estado)));
             setTallas(tRes.datos || tRes);
-        } catch (e) { console.error(e); }
+        } catch (e) {
+            console.error(e);
+            swalTop({ icon: "error", title: "No pudimos cargar los productos", text: "Revisa tu conexión e intenta de nuevo.", confirmButtonColor: C.navy });
+        }
         finally { setCargando(false); }
     };
 

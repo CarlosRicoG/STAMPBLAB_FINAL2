@@ -100,7 +100,10 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                 const lista = Array.isArray(res.data) ? res.data : (res.data?.datos || []);
                 // Solo clientes (RolID 2): el administrador no se puede asignar a un pedido
                 setUsuarios(lista.filter(u => Number(u.RolID ?? u.rol?.RolID) === 2));
-            } catch (err) { console.error(err); }
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: "error", title: "No se pudieron cargar los clientes", text: "Recarga la página antes de crear la venta.", confirmButtonColor: C.navy });
+            }
         };
 
         const fetchProductos = async () => {
@@ -109,7 +112,10 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 setProductos(res.data.datos || []);
-            } catch (err) { console.error(err); }
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: "error", title: "No se pudieron cargar los productos", text: "Recarga la página antes de crear la venta.", confirmButtonColor: C.navy });
+            }
         };
 
         fetchUsuarios();
@@ -364,7 +370,7 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                 });
                 await Swal.fire({
                     icon: "success", title: "¡Venta actualizada!",
-                    html: `<p>La venta <strong>#${ventaEdit.VentaID}</strong> se actualizó correctamente</p><p><strong>Total:</strong> $${total.toLocaleString()}</p>`,
+                    html: `<p>La venta <strong>#${ventaEdit.VentaID}</strong> se actualizó correctamente</p><p><strong>Total:</strong> $${total.toLocaleString("es-CO")}</p>`,
                     confirmButtonColor: C.success,
                 });
             } else {
@@ -381,7 +387,7 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                             <p><strong>Cliente:</strong> ${escapeHtml(clienteNombre)}</p>
                             <p><strong>Productos:</strong> ${productosAgregados.length} ítem(s)</p>
                             <hr style="margin:10px 0">
-                            <p style="font-size:1.2rem;color:${C.success}"><strong>Total:</strong> $${total.toLocaleString()}</p>
+                            <p style="font-size:1.2rem;color:${C.success}"><strong>Total:</strong> $${total.toLocaleString("es-CO")}</p>
                         </div>`,
                     confirmButtonColor: C.success, confirmButtonText: "Ver ventas",
                 });
@@ -475,7 +481,7 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                             <input
                                 className="field-input"
                                 readOnly
-                                value={`$${subtotal.toLocaleString()}`}
+                                value={`$${subtotal.toLocaleString("es-CO")}`}
                                 style={{ background: C.bg, fontWeight: 600, color: C.muted }}
                             />
                         </div>
@@ -485,7 +491,7 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                             <input
                                 className="field-input"
                                 readOnly
-                                value={`$${total.toLocaleString()}`}
+                                value={`$${total.toLocaleString("es-CO")}`}
                                 style={{ background: C.successSoft, fontWeight: 700, color: C.success, border: `1.5px solid ${C.successBorder}` }}
                             />
                         </div>
@@ -560,10 +566,10 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                                                 />
                                             </td>
                                             <td style={{ padding: "10px 14px", textAlign: "right", color: C.muted }}>
-                                                ${parseFloat(p.PrecioUnitario).toLocaleString()}
+                                                ${parseFloat(p.PrecioUnitario).toLocaleString("es-CO")}
                                             </td>
                                             <td style={{ padding: "10px 14px", textAlign: "right", fontWeight: 700, color: C.navy }}>
-                                                ${(p.Cantidad * parseFloat(p.PrecioUnitario)).toLocaleString()}
+                                                ${(p.Cantidad * parseFloat(p.PrecioUnitario)).toLocaleString("es-CO")}
                                             </td>
                                             <td style={{ padding: "10px 14px", textAlign: "center" }}>
                                                 <button className="icon-btn" onClick={() => eliminarProducto(i)} title="Eliminar"
@@ -583,10 +589,10 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18, gap: 24 }}>
                             <div style={{ textAlign: "right" }}>
                                 <p style={{ margin: "0 0 4px", fontSize: 13, color: C.muted, fontWeight: 600 }}>
-                                    Subtotal: <span style={{ color: C.accent }}>${subtotal.toLocaleString()}</span>
+                                    Subtotal: <span style={{ color: C.accent }}>${subtotal.toLocaleString("es-CO")}</span>
                                 </p>
                                 <p style={{ margin: 0, fontSize: 16, fontWeight: 800, color: C.navy }}>
-                                    Total: <span style={{ color: C.success }}>${total.toLocaleString()}</span>
+                                    Total: <span style={{ color: C.success }}>${total.toLocaleString("es-CO")}</span>
                                 </p>
                             </div>
                         </div>
@@ -640,7 +646,7 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                                 <div style={{ padding: "12px 14px" }}>
                                     <p style={{ margin: "0 0 4px", fontWeight: 700, fontSize: 13, color: C.navy }}>{producto.Nombre}</p>
                                     <p style={{ margin: 0, fontSize: 12, color: C.accent, fontWeight: 600 }}>
-                                        Precio base: ${parseFloat(producto.PrecioBase || 0).toLocaleString()}
+                                        Precio base: ${parseFloat(producto.PrecioBase || 0).toLocaleString("es-CO")}
                                     </p>
                                 </div>
                             </div>
@@ -702,7 +708,7 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                 <Badge type="success">{telaVarianteActual.Nombre}</Badge>
                                                 <span style={{ fontSize: 12, color: C.muted }}>
-                                                    +${parseFloat(telaVarianteActual.PrecioTela || 0).toLocaleString()}
+                                                    +${parseFloat(telaVarianteActual.PrecioTela || 0).toLocaleString("es-CO")}
                                                 </span>
                                             </div>
                                         ) : (
@@ -726,12 +732,12 @@ export default function NuevaVenta({ onClose, ventaEdit }) {
                                 <div style={{ background: C.white, borderRadius: 10, padding: "12px 14px", border: `1px solid ${C.border}`, marginBottom: 16, fontSize: 12 }}>
                                     <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: 11, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Desglose de precio unitario</p>
                                     <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-                                        <span style={{ color: C.muted }}>Base: <strong style={{ color: C.navy }}>${parseFloat(productoSeleccionado.PrecioBase || 0).toLocaleString()}</strong></span>
-                                        <span style={{ color: C.muted }}>Talla: <strong style={{ color: C.navy }}>${parseFloat(varianteActual.talla?.Precio || 0).toLocaleString()}</strong></span>
-                                        <span style={{ color: C.muted }}>Tela: <strong style={{ color: C.navy }}>${parseFloat(varianteActual.tela?.PrecioTela || 0).toLocaleString()}</strong></span>
+                                        <span style={{ color: C.muted }}>Base: <strong style={{ color: C.navy }}>${parseFloat(productoSeleccionado.PrecioBase || 0).toLocaleString("es-CO")}</strong></span>
+                                        <span style={{ color: C.muted }}>Talla: <strong style={{ color: C.navy }}>${parseFloat(varianteActual.talla?.Precio || 0).toLocaleString("es-CO")}</strong></span>
+                                        <span style={{ color: C.muted }}>Tela: <strong style={{ color: C.navy }}>${parseFloat(varianteActual.tela?.PrecioTela || 0).toLocaleString("es-CO")}</strong></span>
                                         <span style={{ color: C.muted }}>
                                             Total unit.: <strong style={{ color: C.accent, fontSize: 13 }}>
-                                                ${(parseFloat(productoSeleccionado.PrecioBase || 0) + parseFloat(varianteActual.talla?.Precio || 0) + parseFloat(varianteActual.tela?.PrecioTela || 0)).toLocaleString()}
+                                                ${(parseFloat(productoSeleccionado.PrecioBase || 0) + parseFloat(varianteActual.talla?.Precio || 0) + parseFloat(varianteActual.tela?.PrecioTela || 0)).toLocaleString("es-CO")}
                                             </strong>
                                         </span>
                                     </div>
