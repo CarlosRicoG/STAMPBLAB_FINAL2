@@ -440,7 +440,9 @@ const NavAdmin = () => {
                                 value={form.Contraseña}
                                 onChange={e => setForm(f => ({ ...f, Contraseña: e.target.value }))}
                                 rightSlot={
-                                    <span onClick={() => setShowPass(s => !s)}>
+                                    <span onClick={() => setShowPass(s => !s)} role="button" tabIndex={0}
+                                        aria-label={showPass ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setShowPass(s => !s); } }}>
                                         {showPass ? <FaEyeSlash size={14} /> : <FaEye size={14} />}
                                     </span>
                                 }

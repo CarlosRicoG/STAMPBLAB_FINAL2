@@ -295,7 +295,9 @@ const ProductosLanding = () => {
                                     return (
                                         <div key={p.ProductoID} className="sx-reveal" style={{ "--sx-i": idx % 4 }}>
                                             <article className="sx-card cat-card">
-                                                <div className="cat-media sx-zoom" onClick={() => openProductModal(p)}>
+                                                <div className="cat-media sx-zoom" onClick={() => openProductModal(p)}
+                                                    role="button" tabIndex={0} aria-label={`Ver ${p.Nombre}`}
+                                                    onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openProductModal(p); } }}>
                                                     {p.ImagenProducto
                                                         ? <img loading="lazy" decoding="async" src={p.ImagenProducto} alt={p.Nombre} onError={e => { e.target.style.display = "none"; }} />
                                                         : <div className="cat-empty-img"><FaBoxOpen size={38} style={{ opacity: .4 }} />Sin imagen</div>}

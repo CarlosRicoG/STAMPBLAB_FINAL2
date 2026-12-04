@@ -29,7 +29,9 @@ const ScrollToTopButton = () => {
     }, []);
 
     return (
-        <div className={`scroll-to-top ${visible ? "show" : ""}`} onClick={scrollToTop}>
+        <div className={`scroll-to-top ${visible ? "show" : ""}`} onClick={scrollToTop}
+            role="button" aria-label="Volver arriba" tabIndex={visible ? 0 : -1}
+            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scrollToTop(); } }}>
             <FaArrowUp size={24} />
         </div>
     );
