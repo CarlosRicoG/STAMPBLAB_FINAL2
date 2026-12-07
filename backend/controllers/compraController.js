@@ -1,3 +1,4 @@
+const { listarPaginado } = require('../utils/paginacion');
 const { sequelize, Compra, Proveedor, DetalleCompra, Insumo, Producto, InventarioProducto, Color, Talla } = require('../models');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -220,8 +221,7 @@ function responderError(res, error, mensajeGenerico) {
 // Obtener todas las compras
 exports.getAllCompras = async (req, res) => {
   try {
-    const compras = await Compra.findAll({ include: includeCompra, order: [['CompraID', 'DESC']] });
-    res.json(compras);
+    res.json(await listarPaginado(Compra, { include: includeCompra, order: [['CompraID', 'DESC']] }, req.query));
   } catch (error) {
     res.status(500).json({ message: 'Error al obtener compras', error: error.message });
   }
