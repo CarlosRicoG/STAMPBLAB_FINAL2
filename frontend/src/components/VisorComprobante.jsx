@@ -9,6 +9,7 @@ import React from "react";
 import { FaSearchPlus, FaDownload, FaFilePdf } from "react-icons/fa";
 import { esPdf, urlComprobante, abrirPdf } from "../utils/comprobante";
 import { C } from "../config/tokens";
+import useEscape from "../hooks/useEscape";
 
 /**
  * Bloque del comprobante en el detalle de la venta (estilos vt-* de ModalDetalleVenta).
@@ -49,6 +50,7 @@ export default function VisorComprobante({ comprobante, ventaID, onZoom, childre
  * abre la pestaña, así no lo bloquea el navegador). `children` es el pie (botón Cerrar o texto de ayuda).
  */
 export function LightboxComprobante({ comprobante, onCerrar, className, claseBoton = "vt-btn-ghost", imgStyle, children, ...resto }) {
+    useEscape(onCerrar, !!comprobante);
     if (!comprobante) return null;
     const detener = (e) => e.stopPropagation();
     return (

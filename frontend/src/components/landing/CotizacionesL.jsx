@@ -603,7 +603,7 @@ const CotizacionLanding = () => {
             {/* Selección de productos */}
             <Modal open={mostrarModalProductos} onClose={() => setMostrarModalProductos(false)} title="Catálogo de Productos" subtitle={`${productosFiltrados.length} producto(s) disponible(s)`} accentColor={C.navyGrad} maxWidth={760}>
                 <div style={{ marginBottom: 16, position: "relative" }}>
-                    <input placeholder="Buscar producto..." value={busquedaProducto} onChange={e => setBusquedaProducto(e.target.value)}
+                    <input aria-label="Buscar producto" placeholder="Buscar producto..." value={busquedaProducto} onChange={e => setBusquedaProducto(e.target.value)}
                         style={{ width: "100%", padding: "10px 14px 10px 40px", border: `1.5px solid ${C.border}`, borderRadius: 12, fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", background: C.bg }}
                         onFocus={e => { e.target.style.borderColor = C.accent; }} onBlur={e => { e.target.style.borderColor = C.border; }} />
                     <span style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: C.muted, fontSize: 13 }}>🔍</span>
