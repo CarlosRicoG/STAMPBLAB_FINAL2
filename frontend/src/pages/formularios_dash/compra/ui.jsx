@@ -127,7 +127,7 @@ export const SearchModal = ({ show, onHide, title, icon, searchValue, onSearch, 
         footer={<Btn variant="secondary" onClick={onHide}>Cerrar</Btn>}>
         <div style={{ position: "relative", marginBottom: 18 }}>
             <FaSearch style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: C.muted, fontSize: 13 }} />
-            <input value={searchValue} onChange={e => onSearch(e.target.value)} placeholder={placeholder} autoFocus
+            <input aria-label={placeholder} value={searchValue} onChange={e => onSearch(e.target.value)} placeholder={placeholder} autoFocus
                 style={{ ...inputStyle, paddingLeft: 36 }}
                 onFocus={e => e.target.style.borderColor = C.accent}
                 onBlur={e => e.target.style.borderColor = C.border} />

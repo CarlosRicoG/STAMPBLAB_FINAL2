@@ -311,7 +311,7 @@ const PaymentModal = ({ open, onClose, cart, onSuccess, costoEnvio = 0, pago = n
 
                             <div className="cat-field" style={{ marginTop: 14 }}>
                                 <label>Fecha de transferencia (opcional)</label>
-                                <input type="date" className="cat-input" value={fecha} onChange={e => setFecha(e.target.value)} />
+                                <input type="date" aria-label="Fecha de transferencia" className="cat-input" value={fecha} onChange={e => setFecha(e.target.value)} />
                             </div>
                         </div>
                     )}
