@@ -37,6 +37,8 @@ Validación completa (pruebas, integración, E2E y lectura de código del flujo 
 - **Stock y validación (#4):** bloqueos `LOCK.UPDATE` ordenados en compras, inventario e insumos; entradas inválidas dan 400 en vez de 500; 409 ante claves foráneas. `resolverId` (qué variante se descuenta sin tela) sigue sin decidir.
 - **SEO/GEO (#5):** meta/Open Graph/JSON-LD, `robots.txt` y `sitemap.xml` generados en prebuild (sitemap solo con `VITE_SITE_URL`), `llms.txt`, 6 guías HTML estáticas en `public/guias`; `serve.json` sin fallback SPA sobre `/guias`. Falta dominio real, teléfono, dirección, redes e imagen 1200×630.
 - **Frontend (#6):** precios con `es-CO` fijo (antes `toLocaleString()` dependía del idioma del navegador); avisos cuando fallan cargas de clientes/productos en NuevaVenta, productos de la tienda y estados de venta; `testTimeout` 30 s para equipos lentos.
+- **Borrado de usuarios:** lo protege el servidor (`deleteUsuario` cuenta pedidos activos/entregados y cotizaciones activas en la base, sin el límite de 1000 de la pantalla); el aviso previo del navegador es solo ayuda. Cubierto por `__tests__/usuariosBorradoProtegido.test.js`.
+- Pruebas de pantallas del panel añadidas: Insumos, Proveedores, Tallas, Colores, Usuarios, Roles y Clientes; faltan Técnicas, Productos, Ventas y Compras.
 - Línea base: vitest 196/196 · lint y build en verde. E2E en navegador no corrido en esta etapa (poca memoria local).
 
 ## Decisiones pendientes
