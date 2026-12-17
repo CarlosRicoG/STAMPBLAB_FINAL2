@@ -315,7 +315,7 @@ const Clientes = () => {
                         <div style={{ position: "relative" }}>
                             <FaSearch style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: C.muted, fontSize: 13 }} />
                             <input
-                                type="text" placeholder="Buscar cliente..." value={search}
+                                type="text" aria-label="Buscar cliente" placeholder="Buscar cliente..." value={search}
                                 onChange={e => setSearch(e.target.value)}
                                 style={{ padding: "9px 12px 9px 36px", border: `1.5px solid ${C.border}`, borderRadius: 10, fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", width: 240, transition: "border-color 0.2s" }}
                                 onFocus={e => e.target.style.borderColor = C.accent}
