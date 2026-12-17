@@ -11,7 +11,7 @@ import { formatPrecio } from "../utils/formato";
 
 /* Etiqueta "Stock bajo" para variantes por debajo del mínimo configurado */
 const StockBajo = ({ minimo }) => (
-  <span title={`Por debajo del mínimo (${minimo})`}
+  <span title={`En o por debajo del mínimo (${minimo})`}
     style={{ display: "inline-block", marginLeft: 6, padding: "2px 8px", borderRadius: 999, fontSize: 10.5, fontWeight: 700, color: "#b91c1c", background: C.dangerSoft, border: "1px solid #fecaca", whiteSpace: "nowrap" }}>
     Stock bajo
   </span>
@@ -107,7 +107,7 @@ const Paginacion = ({ paginaActual, totalPaginas, totalItems, itemsPorPagina, on
       {/* Controles de página */}
       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <button
-          onClick={() => onCambiarPagina(paginaActual - 1)}
+          onClick={() => onCambiarPagina(paginaActual - 1)} aria-label="Página anterior"
           disabled={paginaActual === 1}
           style={{ ...btnBase, opacity: paginaActual === 1 ? 0.4 : 1, cursor: paginaActual === 1 ? "not-allowed" : "pointer" }}
           onMouseEnter={e => { if (paginaActual !== 1) { e.currentTarget.style.background = C.accentSoft; e.currentTarget.style.borderColor = C.accent; e.currentTarget.style.color = C.accent; } }}
@@ -136,7 +136,7 @@ const Paginacion = ({ paginaActual, totalPaginas, totalItems, itemsPorPagina, on
         ))}
 
         <button
-          onClick={() => onCambiarPagina(paginaActual + 1)}
+          onClick={() => onCambiarPagina(paginaActual + 1)} aria-label="Página siguiente"
           disabled={paginaActual === totalPaginas}
           style={{ ...btnBase, opacity: paginaActual === totalPaginas ? 0.4 : 1, cursor: paginaActual === totalPaginas ? "not-allowed" : "pointer" }}
           onMouseEnter={e => { if (paginaActual !== totalPaginas) { e.currentTarget.style.background = C.accentSoft; e.currentTarget.style.borderColor = C.accent; e.currentTarget.style.color = C.accent; } }}
@@ -474,7 +474,7 @@ const Productos = () => {
                           <td style={{ padding: "10px 12px", color: C.accent, fontWeight: 600 }}>+${formatPrecio(getPrecioTalla(v.TallaID))}</td>
                           <td style={{ padding: "10px 12px", color: C.warning, fontWeight: 600 }}>+${formatPrecio(getPrecioTela(v.TelaID))}</td>
                           <td style={{ padding: "10px 12px" }}><Badge type="navy">${formatPrecio(calcPrecio(productoSel.ProductoID, v.TallaID, v.TelaID))}</Badge></td>
-                          <td style={{ padding: "10px 12px", textAlign: "center" }}><Badge type={stockBadge(v.Stock)}>{v.Stock}</Badge>{stockMinimo > 0 && v.Estado !== false && (v.Stock || 0) < stockMinimo && <StockBajo minimo={stockMinimo} />}</td>
+                          <td style={{ padding: "10px 12px", textAlign: "center" }}><Badge type={stockBadge(v.Stock)}>{v.Stock}</Badge>{stockMinimo > 0 && v.Estado !== false && (v.Stock || 0) <= stockMinimo && <StockBajo minimo={stockMinimo} />}</td>
                           <td style={{ padding: "10px 12px", textAlign: "center" }}><Badge type={v.Estado ? "success" : "muted"}>{v.Estado ? "Disponible" : "No disp."}</Badge></td>
                         </tr>
                       ))}
