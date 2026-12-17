@@ -22,9 +22,9 @@ beforeEach(() => {
     vi.clearAllMocks();
     localStorage.setItem("usuario", JSON.stringify({ DocumentoID: "1" }));
     getUsuarios.mockResolvedValue({ datos: base });
-    global.fetch = respuestas();
+    vi.stubGlobal("fetch", respuestas());
 });
-afterEach(() => { delete global.fetch; });
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("Usuarios (panel)", () => {
     test("lista usuarios con su rol", async () => {
@@ -66,7 +66,7 @@ describe("Usuarios (panel)", () => {
     });
 
     test("con cotizaciones activas NO se puede eliminar", async () => {
-        global.fetch = respuestas({ cotizaciones: [{ EstadoID: 1 }] });
+        vi.stubGlobal("fetch", respuestas({ cotizaciones: [{ EstadoID: 1 }] }));
         render(<Usuarios />);
         await screen.findByText("Ana Cliente");
         fireEvent.click(screen.getByLabelText("Eliminar a Ana Cliente"));
@@ -75,7 +75,7 @@ describe("Usuarios (panel)", () => {
     });
 
     test("con ventas sin terminar NO se puede eliminar", async () => {
-        global.fetch = respuestas({ ventas: [{ DocumentoID: "2", EstadoID: 8 }] });
+        vi.stubGlobal("fetch", respuestas({ ventas: [{ DocumentoID: "2", EstadoID: 8 }] }));
         render(<Usuarios />);
         await screen.findByText("Ana Cliente");
         fireEvent.click(screen.getByLabelText("Eliminar a Ana Cliente"));
@@ -84,7 +84,7 @@ describe("Usuarios (panel)", () => {
     });
 
     test("ventas entregadas o canceladas y cotizaciones cerradas no bloquean: pide confirmación", async () => {
-        global.fetch = respuestas({ cotizaciones: [{ EstadoID: 5 }], ventas: [{ DocumentoID: "2", EstadoID: 11 }, { DocumentoID: "2", EstadoID: 12 }] });
+        vi.stubGlobal("fetch", respuestas({ cotizaciones: [{ EstadoID: 5 }], ventas: [{ DocumentoID: "2", EstadoID: 11 }, { DocumentoID: "2", EstadoID: 12 }] }));
         Swal.fire.mockResolvedValueOnce({ isConfirmed: false });
         render(<Usuarios />);
         await screen.findByText("Ana Cliente");
