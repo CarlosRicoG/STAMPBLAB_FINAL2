@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FaDownload } from "react-icons/fa6";
 import { C } from "../config/tokens";
+import useEscape from "../hooks/useEscape";
 
 const esStandalone = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -11,6 +12,7 @@ export default function InstalarApp() {
   const [evento, setEvento] = useState(null);
   const [instalada, setInstalada] = useState(esStandalone());
   const [ayuda, setAyuda] = useState(false);
+  useEscape(() => setAyuda(false), ayuda);
 
   useEffect(() => {
     const onPrompt = (e) => { e.preventDefault(); setEvento(e); };

@@ -297,7 +297,7 @@ const VentasPendientes = () => {
                             </span>
                         )}
                     </div>
-                    <input type="text" placeholder="Filtrar por ID o cliente..." value={filtro} onChange={e => setFiltro(e.target.value)}
+                    <input aria-label="Filtrar por ID o cliente" type="text" placeholder="Filtrar por ID o cliente..." value={filtro} onChange={e => setFiltro(e.target.value)}
                         style={{ border: `1.5px solid ${C.border}`, borderRadius: 9, padding: "8px 14px", fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", width: 240, color: C.text }}
                         onFocus={e => e.target.style.borderColor = C.accent}
                         onBlur={e => e.target.style.borderColor = C.border} />

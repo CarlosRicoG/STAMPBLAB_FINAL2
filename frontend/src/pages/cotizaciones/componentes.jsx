@@ -1,4 +1,5 @@
 import { C } from "../../config/tokens";
+import useEscape from "../../hooks/useEscape";
 
 export const Badge = ({ type, children, dot }) => (
   <span className={`cz-badge ${type}`}>{dot && <span className="cz-dot" />}{children}</span>
@@ -11,6 +12,7 @@ export const ActionBtn = ({ onClick, title, color, children, disabled }) => (
 
 /* ── Modal imagen ampliada ── */
 export const ImagenModal = ({ src, onClose }) => {
+  useEscape(onClose, !!src);
   if (!src) return null;
   return (
     <div className="cz-overlay" style={{ zIndex: 1070, background: "rgba(0,0,0,0.85)" }} onClick={onClose}>

@@ -1,3 +1,4 @@
+const { listarPaginado } = require('../utils/paginacion');
 const { sequelize, Insumo, Producto, DetalleCompra, InventarioProducto } = require('../models');
 const { existeNombreEquivalente } = require('../utils/nombres');
 
@@ -6,8 +7,7 @@ const { existeNombreEquivalente } = require('../utils/nombres');
 // =========================================================
 exports.getAllInsumos = async (req, res) => {
   try {                                                                               // 1
-    const insumos = await Insumo.findAll();                                         // 2
-    res.json(insumos);                                                              // 3
+    res.json(await listarPaginado(Insumo, {}, req.query));                          // 2-3
   } catch (error) {                                                                   // 4
     res.status(500).json({
       message: 'Error al obtener insumos',

@@ -10,6 +10,7 @@ import FooterComponent from './footer';
 import NavbarComponent from './NavBarLanding';
 import Swal from 'sweetalert2';
 import usePlus from '../../hooks/usePlus';
+import useEscape from '../../hooks/useEscape';
 import { cancelarCotizacion } from '../../Services/api-cotizaciones/cotizaciones';
 import {
     aceptarCotizacion, rechazarCotizacion, getHistorialCotizacion, mensajeError
@@ -62,6 +63,7 @@ const Badge = ({ children }) => {
 };
 
 const ImagenModal = ({ src, onClose }) => {
+    useEscape(onClose, !!src);
     if (!src) return null;
     return (
         <div className="mc-lightbox" onClick={onClose}>

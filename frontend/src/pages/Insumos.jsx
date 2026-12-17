@@ -177,7 +177,7 @@ const Insumos = () => {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
                     <h4 style={{ margin: 0, fontWeight: 800, fontSize: 22, color: C.navy, letterSpacing: "-0.02em" }}>Gestión de Insumos</h4>
                     <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                        <input type="text" placeholder="Buscar insumo..." value={search} onChange={e => setSearch(e.target.value)}
+                        <input aria-label="Buscar insumo" type="text" placeholder="Buscar insumo..." value={search} onChange={e => setSearch(e.target.value)}
                             style={{ border: `1.5px solid ${C.border}`, borderRadius: 9, padding: "8px 14px", fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", width: 220, color: C.text }}
                             onFocus={e => e.target.style.borderColor = C.accent}
                             onBlur={e => e.target.style.borderColor = C.border} />

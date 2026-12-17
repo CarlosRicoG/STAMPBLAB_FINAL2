@@ -187,11 +187,11 @@ const Proveedores = () => {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
                     <h4 style={{ margin: 0, fontWeight: 800, fontSize: 22, color: C.navy, letterSpacing: "-0.02em" }}>Gestión de Proveedores</h4>
                     <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                        <input type="text" placeholder="Buscar por nombre..." value={searchName} onChange={e => setSearchName(e.target.value)}
+                        <input aria-label="Buscar por nombre" type="text" placeholder="Buscar por nombre..." value={searchName} onChange={e => setSearchName(e.target.value)}
                             style={{ border: `1.5px solid ${C.border}`, borderRadius: 9, padding: "8px 14px", fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", width: 200, color: C.text }}
                             onFocus={e => e.target.style.borderColor = C.accent}
                             onBlur={e => e.target.style.borderColor = C.border} />
-                        <input type="text" placeholder="Filtrar por estado..." value={searchStatus} onChange={e => setSearchStatus(e.target.value)}
+                        <input aria-label="Filtrar por estado" type="text" placeholder="Filtrar por estado..." value={searchStatus} onChange={e => setSearchStatus(e.target.value)}
                             style={{ border: `1.5px solid ${C.border}`, borderRadius: 9, padding: "8px 14px", fontSize: 13, fontFamily: "'Outfit',sans-serif", outline: "none", width: 180, color: C.text }}
                             onFocus={e => e.target.style.borderColor = C.accent}
                             onBlur={e => e.target.style.borderColor = C.border} />

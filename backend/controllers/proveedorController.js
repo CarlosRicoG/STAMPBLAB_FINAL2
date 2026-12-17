@@ -1,3 +1,4 @@
+const { listarPaginado } = require('../utils/paginacion');
 const { sequelize, Proveedor, Compra } = require('../models');
 
 const aBooleano = v => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true' || String(v).toLowerCase() === 'activo';
@@ -20,15 +21,14 @@ const errorCampos = ({ Nit, Nombre, Correo, Telefono, Direccion }) => {
 // Obtener todos los proveedores
 exports.getAllProveedores = async (req, res) => {
   try {
-    const proveedores = await Proveedor.findAll({
+    res.json(await listarPaginado(Proveedor, {
       include: [
         {
           model: Compra,
           as: 'compras'
         }
       ]
-    });
-    res.json(proveedores);
+    }, req.query));
   } catch (error) {
     res.status(500).json({
       message: 'Error al obtener proveedores',

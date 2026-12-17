@@ -1,5 +1,6 @@
 import API_ROOT from "../../../config/api";
 import { useState, useEffect } from "react";
+import useEscape from "../../../hooks/useEscape";
 import { FaUserCircle, FaSignOutAlt, FaPencilAlt, FaEye, FaEyeSlash, FaSave } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -64,6 +65,8 @@ const NavAdmin = () => {
     const [guardando,  setGuardando]    = useState(false);
     const [msgError,   setMsgError]     = useState("");
     const [msgOk,      setMsgOk]        = useState("");
+    useEscape(() => { setShowPerfil(false); setMsgOk(""); }, showPerfil);
+    useEscape(() => setShowEditar(false), showEditar);
 
     const [perfil, setPerfil] = useState({
         DocumentoID: "", Nombre: "", Correo: "", Telefono: "", Direccion: ""
