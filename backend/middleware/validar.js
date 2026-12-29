@@ -5,6 +5,7 @@
  */
 const Joi = require('joi');
 const { ESTADO_VENTA } = require('../config/estados');
+const { esComun, MENSAJE_COMUN } = require('../utils/contrasenas');
 
 const mensajes = {
     'any.required': '{{#label}} es obligatorio',
@@ -48,6 +49,7 @@ const nombre = Joi.string().trim().min(2).max(100).pattern(/^[^<>]*$/).messages(
 const direccion = (max) => Joi.string().trim().allow('', null).max(max).pattern(/^[^<>]*$/).messages({ 'string.pattern.base': 'La dirección no puede contener los símbolos < o >' }).label('La dirección');
 // Misma política que utils/contrasenas.validarContrasena
 const contrasena = Joi.string().min(8).max(100).pattern(/[A-Za-z]/).pattern(/\d/)
+    .custom((v, helpers) => (esComun(v) ? helpers.message(MENSAJE_COMUN) : v))
     .messages({ 'string.pattern.base': 'La contraseña debe incluir letras y números' }).label('La contraseña');
 const rol = Joi.number().integer().min(1).max(1000).label('El rol');
 const entero = (label, min = 1, max = 1000000) => Joi.number().integer().min(min).max(max).label(label);

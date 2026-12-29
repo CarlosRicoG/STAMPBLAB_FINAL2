@@ -1,0 +1,44 @@
+/**
+ * Límites de intentos por CUENTA, además del límite por IP de server.js (que no frena a quien rota de conexión).
+ * Solo cuentan los intentos con contraseña incorrecta. En memoria: se reinician con el servidor.
+ */
+const rateLimit = require('express-rate-limit');
+const { esAdmin } = require('./authMiddleware');
+
+const VENTANA_MS = 15 * 60 * 1000;
+const numero = (valor, porDefecto) => (Number(valor) > 0 ? Number(valor) : porDefecto);
+
+// La base compara correos sin distinguir mayúsculas ni tildes: la clave del límite tampoco, o se esquivaría con variantes
+const claveCorreo = (req) => {
+    const correo = req.body?.Correo ?? req.body?.correo;
+    return 'login:' + (typeof correo === 'string' ? correo.normalize('NFKD').replace(/\p{M}/gu, '').trim().toLowerCase().slice(0, 150) : '');
+};
+
+/** Contraseñas fallidas sobre un mismo correo, vengan de donde vengan. La respuesta es igual exista o no la cuenta. */
+const crearLimiteLogin = () => rateLimit({
+    windowMs: VENTANA_MS,
+    // Tres veces el límite por IP: una sola conexión nunca llega a bloquear la cuenta de otra persona
+    limit: numero(process.env.LOGIN_MAX_FALLOS_CUENTA, 3 * numero(process.env.AUTH_MAX_FALLOS, 15)),
+    keyGenerator: claveCorreo,
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => res.statusCode !== 401,
+    standardHeaders: true, legacyHeaders: false,
+    message: { mensaje: 'Demasiados intentos fallidos. Intenta de nuevo en unos minutos.', estado: false },
+});
+
+/** "Contraseña actual" al editar el perfil: con una sesión robada no se puede ir probando hasta acertar. */
+const crearLimiteClaveActual = () => rateLimit({
+    windowMs: VENTANA_MS,
+    limit: numero(process.env.CLAVE_ACTUAL_MAX_FALLOS, 10),
+    keyGenerator: (req) => 'clave-actual:' + String(req.usuario?.id),
+    skip: (req) => esAdmin(req), // al administrador no se le pide la contraseña actual
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => !res.locals.claveActualIncorrecta,
+    standardHeaders: true, legacyHeaders: false,
+    message: { mensaje: 'Demasiados intentos con una contraseña incorrecta. Intenta de nuevo en unos minutos.', estado: false },
+});
+
+module.exports = {
+    limiteLoginPorCuenta: crearLimiteLogin(), limiteClaveActual: crearLimiteClaveActual(),
+    crearLimiteLogin, crearLimiteClaveActual, claveCorreo,
+};

@@ -9,4 +9,10 @@ if (inseguro) {
     }
     console.warn('[seguridad] JWT_SECRET no esta definido o es el valor de ejemplo: usando un secreto inseguro (solo valido en desarrollo).');
 }
+// Un secreto corto se puede adivinar por fuerza bruta a partir de un token cualquiera
+if (!inseguro && secret.length < 32) {
+    const mensaje = '[seguridad] JWT_SECRET es demasiado corto: usa al menos 32 caracteres aleatorios.';
+    if (process.env.NODE_ENV === 'production') throw new Error(mensaje);
+    console.warn(mensaje);
+}
 module.exports = secret;

@@ -12,7 +12,7 @@ const verificarToken = async (req, res, next) => {
         if (!token) {
             return res.status(403).json({ mensaje: 'Token no proporcionado' });
         }
-        datos = jwt.verify(token.replace('Bearer ', ''), JWT_SECRET);
+        datos = jwt.verify(token.replace('Bearer ', ''), JWT_SECRET, { algorithms: ['HS256'] });
         if (datos.tipo) throw new Error('token de otro tipo (p. ej. recuperación) no sirve como sesión');
     } catch (error) {
         return res.status(401).json({ mensaje: 'Token inválido o expirado' });
