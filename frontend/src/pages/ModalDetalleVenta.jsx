@@ -13,6 +13,7 @@ import { VT, VT_CSS, estiloEstado, fmtFecha, fmtHora, iniciales, colorHex } from
 import { EstadoBadge, TimelineEstado } from "./ventas/componentesVenta";
 import { esPagoPorVerificar } from "../utils/pagoPorVerificar";
 import { swalEncima } from "../utils/alertas";
+import useEscape from "../hooks/useEscape";
 
 /* ══════════════════════════════════════════════════════════ */
 let configCache = null; // /config-publica casi no cambia: se consulta una sola vez por sesión de la página
@@ -144,11 +145,8 @@ const ModalDetalleVenta = ({ venta, onClose, footerExtra, onActualizado }) => {
         } finally { setResolviendoPago(false); }
     };
 
-    useEffect(() => {
-        const onKey = (e) => { if (e.key === "Escape") { if (zoom) setZoom(false); else onClose?.(); } };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [zoom, onClose]);
+    // El comprobante ampliado (LightboxComprobante) se apila encima: Escape cierra primero la imagen y luego este detalle
+    useEscape(onClose, !!venta);
 
     if (!venta) return null;
 

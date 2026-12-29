@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- módulo de utilidades y componentes compartidos; solo afecta al recargado en caliente en desarrollo */
 import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { FaTimes, FaCheck, FaTimesCircle } from "react-icons/fa";
+import useEscape from "../../hooks/useEscape";
 
 /* ═══════════════════════════════════════════════════════════
    Kit compartido de "Mi cuenta" (Mis cotizaciones, Mis compras,
@@ -123,13 +124,12 @@ export const Stepper = ({ steps, current, failed }) => {
 
 /* ── Modal ── */
 export const McModal = ({ onClose, children, wide }) => {
+    useEscape(onClose);
     useEffect(() => {
-        const k = (e) => { if (e.key === "Escape") onClose(); };
-        document.addEventListener("keydown", k);
         const prev = document.body.style.overflow;
         document.body.style.overflow = "hidden";
-        return () => { document.removeEventListener("keydown", k); document.body.style.overflow = prev; };
-    }, [onClose]);
+        return () => { document.body.style.overflow = prev; };
+    }, []);
     return (
         <div className="mc-overlay" onClick={onClose}>
             <div className={`mc-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>

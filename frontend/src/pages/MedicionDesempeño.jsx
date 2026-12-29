@@ -136,7 +136,9 @@ const DashboardMedicionDesempeño = () => {
     }, []);
 
     /* ── Datos dashboard ── */
+    const reqId = useRef(0);
     const cargarDatos = useCallback(async () => {
+        const id = ++reqId.current;
         setLoading(true);
         setError(null);
         try {
@@ -147,6 +149,7 @@ const DashboardMedicionDesempeño = () => {
 
             const res  = await fetch(`${API_BASE}/ventas/dashboard?${params}`);
             const data = await res.json();
+            if (id !== reqId.current) return; // respuesta vieja: ya se pidió otra
 
             if (data.estado) {
                 setVentasPorMes(data.datos.ventasPorTecnicas    || []);
@@ -156,9 +159,9 @@ const DashboardMedicionDesempeño = () => {
                 setError("No se pudieron cargar los datos.");
             }
         } catch {
-            setError("Error de conexión con el servidor.");
+            if (id === reqId.current) setError("Error de conexión con el servidor.");
         } finally {
-            setLoading(false);
+            if (id === reqId.current) setLoading(false);
         }
     }, [filtros]);
 
