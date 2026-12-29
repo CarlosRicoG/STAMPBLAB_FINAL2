@@ -263,7 +263,7 @@ const AgregarProducto = () => {
                 if (v.esExistente) {
                     const orig = variantesOrig.find(o => o.InventarioID === v.InventarioID);
                     if (v.InventarioID && (!orig || orig.Stock !== v.Stock || orig.Estado !== v.Estado || orig.TelaID !== v.TelaID))
-                        return { idx, v, promesa: updateVariante(v.InventarioID, { Stock: v.Stock, Estado: v.Estado, TelaID: v.TelaID }) };
+                        return { idx, v, promesa: updateVariante(v.InventarioID, { Stock: v.Stock, StockAnterior: orig?.Stock, Estado: v.Estado, TelaID: v.TelaID }) };
                     return null;
                 }
                 return { idx, v, promesa: createVariante({ ProductoID: productoCreado.ProductoID, ColorID: v.ColorID, TallaID: v.TallaID, TelaID: v.TelaID, Stock: v.Stock, Estado: v.Estado }) };
@@ -272,6 +272,8 @@ const AgregarProducto = () => {
 
             // Las que sí se guardaron quedan marcadas como existentes para que un reintento no las vuelva a crear
             const creadas = {};
+            const sinGuardar = new Set(); // índices de variantes existentes que fallaron: deben reintentarse
+            const stockReal = {};
             const fallos = [];
             resultados.forEach((r, k) => {
                 const t = tareas[k];
@@ -279,13 +281,22 @@ const AgregarProducto = () => {
                     if (!t.v.esExistente) creadas[t.idx] = r.value?.datos?.InventarioID ?? r.value?.InventarioID ?? r.value?.datos?.id ?? null;
                 } else {
                     const msg = r.reason?.response?.data?.mensaje || r.reason?.response?.data?.message || r.reason?.message || "Error desconocido";
+                    if (t.v.esExistente) sinGuardar.add(t.idx);
+                    const actual = r.reason?.response?.data?.StockActual;
+                    if (actual !== undefined) stockReal[t.idx] = actual;
                     fallos.push(`${t.v.nombreColor} — ${t.v.nombreTalla}: ${msg}`);
                 }
             });
             if (Object.keys(creadas).length > 0 || fallos.length > 0) {
-                const nuevas = variantes.map((v, i) => i in creadas ? { ...v, esExistente: true, InventarioID: creadas[i] } : v);
+                const nuevas = variantes.map((v, i) => i in creadas ? { ...v, esExistente: true, InventarioID: creadas[i] }
+                    : i in stockReal ? { ...v, Stock: stockReal[i] } : v);
                 setVariantes(nuevas);
-                setVarOrig(JSON.parse(JSON.stringify(nuevas.filter(v => v.esExistente))));
+                setVarOrig(JSON.parse(JSON.stringify(nuevas.flatMap((v, i) => {
+                    if (!v.esExistente) return [];
+                    if (!sinGuardar.has(i)) return [v];
+                    const orig = variantesOrig.find(o => o.InventarioID === v.InventarioID);
+                    return orig ? [{ ...orig, Stock: stockReal[i] ?? orig.Stock }] : [];
+                }))));
             }
             if (fallos.length > 0) {
                 Swal.fire({ icon: "error", title: "No se pudieron guardar todas las variantes", html: fallos.map(f => `<div style="text-align:left;font-size:13px">• ${escapeHtml(f)}</div>`).join(""), confirmButtonColor: C.navy });

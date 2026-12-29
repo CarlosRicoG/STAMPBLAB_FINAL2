@@ -226,7 +226,7 @@ exports.createInventario = async (req, res) => {
 exports.updateInventario = async (req, res) => {
     const t = await sequelize.transaction();
     try {
-        const { Stock, TelaID, Estado } = req.body;
+        const { Stock, StockAnterior, TelaID, Estado } = req.body;
 
         // Se bloquea la fila: el Stock se escribe en valor absoluto y no debe pisar una venta simultánea
         const inventario = await InventarioProducto.findByPk(req.params.id, { transaction: t, lock: t.LOCK?.UPDATE });
@@ -254,8 +254,20 @@ exports.updateInventario = async (req, res) => {
                 return res.status(400).json({ estado: false, mensaje: errorTela });
             }
         }
+        // StockAnterior = lo que el formulario mostraba al abrirse (opcional). Si nadie tocó el campo, el stock no se escribe;
+        // si lo cambiaron pero hubo ventas o compras mientras tanto, se avisa en vez de borrarlas.
+        const conAnterior = Stock !== undefined && stockValido(StockAnterior ?? '');
+        const sinTocar = conAnterior && Number(Stock) === Number(StockAnterior);
+        if (conAnterior && !sinTocar && Number(StockAnterior) !== Number(inventario.Stock)) {
+            const actual = Number(inventario.Stock);
+            await t.rollback();
+            return res.status(409).json({
+                estado: false, StockActual: actual,
+                mensaje: `el stock cambió mientras editabas (ahora hay ${actual}). Revisa la cantidad y guarda de nuevo`
+            });
+        }
         const updateData = {};
-        if (Stock !== undefined) updateData.Stock = parseInt(Stock);
+        if (Stock !== undefined && !sinTocar) updateData.Stock = parseInt(Stock);
         if (TelaID !== undefined) updateData.TelaID = TelaID ? parseInt(TelaID) : null;
         if (Estado !== undefined) updateData.Estado = Estado ? 1 : 0;
 

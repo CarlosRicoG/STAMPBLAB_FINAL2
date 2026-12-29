@@ -35,6 +35,10 @@ const si = (n, cond) => { if (!cond) bad++; console.log((cond ? 'OK   ' : 'FALLA
     console.log('--- ANONIMO');
     for (const p of ['/productos', '/colores', '/tallas', '/insumos', '/tecnicas', '/partes', '/estados', '/inventarioproducto/producto/1'])
         exp('GET ' + p + ' (catalogo publico)', await call('GET', p), 200);
+    const lista = (r) => r.j.datos || r.j;
+    const insPub = lista(await call('GET', '/insumos')); const insCli = lista(await call('GET', '/insumos', undefined, cli)); const insAdm = lista(await call('GET', '/insumos', undefined, adm));
+    si('insumos: visitante y cliente ven telas, sin existencias', [insPub, insCli].every((l) => l.length > 0 && l.every((i) => i.Tipo.toLowerCase() === 'tela' && i.Stock === undefined && i.PrecioTela !== undefined)));
+    si('insumos: el administrador ve las existencias', insAdm.length >= insPub.length && insAdm.every((i) => i.Stock !== undefined));
     for (const p of ['/ventas', '/ventas/1', '/cotizaciones', '/cotizaciones/1', '/compras', '/proveedores', '/usuarios', '/roles', '/permisos', '/ventas/dashboard'])
         exp('GET ' + p + ' (privado)', await call('GET', p), 401, 403);
     for (const [m, p, b] of [['POST', '/productos', { Nombre: 'x', PrecioBase: 1 }], ['PUT', '/productos/1', { Nombre: 'x' }], ['DELETE', '/productos/1'], ['POST', '/colores', { Nombre: 'ZZ' }], ['POST', '/compras', {}], ['POST', '/ventas', { DocumentoID: '1', detalles: [] }], ['POST', '/cotizaciones/inteligente', {}], ['POST', '/usuarios', {}], ['PATCH', '/ventas/1/estado', { EstadoID: 12 }], ['DELETE', '/ventas/1']])
