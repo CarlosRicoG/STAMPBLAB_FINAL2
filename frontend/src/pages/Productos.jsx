@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { FaPlusCircle, FaSearch, FaEye, FaEdit, FaTrash, FaBoxOpen, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,7 @@ import { getVariantesByProducto } from "../Services/api-productos/variantes";
 import { getTallas, getColores, getTelas } from "../Services/api-productos/atributos";
 import { getConfigPublica } from "../Services/api-resumen/resumen";
 import { C } from "../config/tokens";
+import useEscape from "../hooks/useEscape";
 import { formatPrecio } from "../utils/formato";
 
 /* Etiqueta "Stock bajo" para variantes por debajo del mínimo configurado */
@@ -178,10 +179,11 @@ const Productos = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- se ejecuta solo cuando cambia esta dependencia; usa la versión actual de las funciones
   }, []);  // Solo en montaje
 
+  const ultimaBusqueda = useRef(busqueda);
   useEffect(() => {
-    // Evitar que se dispare en el montaje inicial (cuando busqueda aún es "")
-    // Solo actuar cuando el usuario realmente escribe algo o borra
+    if (ultimaBusqueda.current === busqueda) return undefined; // ya se cargó al montar: solo se recarga cuando cambia el texto buscado
     const timeout = setTimeout(() => {
+      ultimaBusqueda.current = busqueda;
       setPaginaActual(1);
       cargarDatos(1, itemsPorPagina, busqueda);
     }, 350);  // debounce: espera 350ms después de que el usuario deja de escribir
@@ -189,6 +191,9 @@ const Productos = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- se ejecuta solo cuando cambia esta dependencia; usa la versión actual de las funciones
   }, [busqueda]);
 
+
+  useEscape(() => setShowModal(false), !!(showModal && productoSel));
+  useEscape(() => setImagenModal(null), !!imagenModal);
 
   const cargarDatos = async (page = paginaActual, limit = itemsPorPagina, search = busqueda) => {
     setCargando(true);

@@ -1,4 +1,6 @@
 /** Plantillas HTML de los correos al cliente (todo texto variable se escapa). */
+const { formatear } = require('../utils/fechas');
+
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cop = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
 const URL_WEB = () => (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
@@ -45,7 +47,7 @@ function pedidoRecibido({ usuario, venta, lineas }) {
 
 function pedidoEstado({ usuario, venta, estadoNombre, nota = null, fechaEstimada = null }) {
     const entrega = fechaEstimada && ['En Producción', 'Lista para Entrega'].includes(estadoNombre)
-        ? fila('Entrega estimada', new Date(fechaEstimada).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })) : '';
+        ? fila('Entrega estimada', formatear(fechaEstimada, { day: 'numeric', month: 'long', year: 'numeric' })) : '';
     const notaHtml = nota ? `<p style="margin:14px 0 0;padding:12px 14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;color:#075985;font-size:14px;"><b>Nota del equipo:</b> ${esc(nota)}</p>` : '';
     return {
         asunto: `Tu pedido #${venta.VentaID}: ${estadoNombre}`,
@@ -85,10 +87,7 @@ function cotizacionEstado({ usuario, cotizacion, estadoNombre }) {
 }
 
 // Fecha y hora en la zona del negocio (ZONA_HORARIA, por defecto Colombia: -05:00)
-const fechaHora = (f) => {
-    const zona = /^[+-]\d{2}:\d{2}$/.test(process.env.ZONA_HORARIA || '') ? process.env.ZONA_HORARIA : '-05:00';
-    return new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: zona });
-};
+const fechaHora = (f) => formatear(f, { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 // `hasta`: hasta cuándo sigue reservado el pedido (fin del plazo de pago contado desde el rechazo); opcional
 function comprobanteRechazado({ usuario, venta, motivo, hasta = null }) {

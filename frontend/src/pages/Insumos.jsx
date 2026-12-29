@@ -4,6 +4,7 @@ import InsumoForm from "./formularios_dash/InsumoForm";
 import { getInsumos, createInsumo, updateInsumo, deleteInsumo, cambiarEstadoInsumo } from "../Services/api-insumos/insumos";
 import Swal from "sweetalert2";
 import { C } from "../config/tokens";
+import useEscape from "../hooks/useEscape";
 
 /* ── Tokens de color ── */
 
@@ -29,6 +30,7 @@ const TH = { background: C.navyGrad, color: C.white, fontSize: 11, fontWeight: 7
 
 /* ── Modal detalle ── */
 const DetailModal = ({ show, onClose, insumo, onEdit }) => {
+    useEscape(onClose, !!(show && insumo));
     if (!show || !insumo) return null;
     return (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>

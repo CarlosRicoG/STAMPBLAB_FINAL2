@@ -3,6 +3,8 @@
  * Un solo lugar para colores, encabezado, secciones, chips y pie de página.
  */
 
+const { formatear } = require('./fechas');
+
 const P = {
     navy:        '#0f1b3d',
     navyMid:     '#1e2f5e',
@@ -31,9 +33,7 @@ const MARGEN = 48;
 const ALTO_PIE = 42;
 
 const cop = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
-// Una fecha sin hora ("2026-10-28") se interpreta en UTC y mostraría el día anterior en Colombia: se lee como fecha local
-const aFecha = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00`) : new Date(d));
-const fechaLarga = (d) => aFecha(d).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+const fechaLarga = (d) => formatear(d, { year: 'numeric', month: 'long', day: 'numeric' });
 
 const ESTADOS = {
     Pendiente: [P.warning, P.warningSoft],

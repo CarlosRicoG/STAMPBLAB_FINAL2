@@ -1,5 +1,5 @@
 import API_ROOT from "../config/api";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { FaPlusCircle, FaEye, FaEdit, FaTrash, FaSearch, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import ClientesForm from "./formularios_dash/ClientesForm";
 import { getUsuarios, deleteUsuario } from "../Services/api-usuarios/usuarios";
@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 import { escapeHtml } from "../utils/escapeHtml";
 import { ventaEstaActiva } from "../config/estados";
 import { C } from "../config/tokens";
+import useEscape from "../hooks/useEscape";
 
 const Badge = ({ type, children }) => {
     const map = {
@@ -115,6 +116,7 @@ const Paginacion = ({ paginaActual, totalPaginas, totalItems, itemsPorPagina, on
 
 /* ── Modal detalle ── */
 const DetailModal = ({ show, onClose, cliente, onEdit }) => {
+    useEscape(onClose, !!(show && cliente));
     if (!show || !cliente) return null;
     return (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
@@ -185,8 +187,11 @@ const Clientes = () => {
     }, []);
 
     /* ── Debounce búsqueda ── */
+    const ultimaBusqueda = useRef(search);
     useEffect(() => {
+        if (ultimaBusqueda.current === search) return undefined; // ya se cargó al montar: solo se recarga cuando cambia el texto buscado
         const timeout = setTimeout(() => {
+            ultimaBusqueda.current = search;
             setPaginaActual(1);
             loadClientes(1, itemsPorPagina, search);
         }, 350);

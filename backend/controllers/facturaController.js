@@ -6,9 +6,10 @@ const PDFDocument = require('pdfkit');
 const { Venta, Usuario, Estado, DetalleVenta, Producto, Color, Talla } = require('../models');
 const { ESTADO_VENTA } = require('../config/estados');
 const E = require('../utils/pdfEstilo');
+const { formatear } = require('../utils/fechas');
 const { P, cop } = E;
 
-const fecha = (d) => new Date(d).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
+const fecha = (d) => formatear(d, { dateStyle: 'long', timeStyle: 'short' });
 const METODOS = { transferencia: 'Transferencia bancaria', contraentrega: 'Contra entrega' };
 
 exports.descargarComprobante = async (req, res) => {
@@ -48,7 +49,7 @@ exports.descargarComprobante = async (req, res) => {
         const filasCliente = [['Nombre', venta.ContactoNombre || u.Nombre], ['Documento', venta.DocumentoID], ['Correo', u.Correo], ['Teléfono', venta.ContactoTelefono || u.Telefono]];
         const filasPedido = [['Pago', METODOS[venta.MetodoPago] || 'Por confirmar'], ['Entrega', venta.TipoEntrega === 'envio' ? 'Envío a domicilio' : 'Retiro en tienda']];
         if (venta.MetodoPago === 'contraentrega' || venta.TipoEntrega === 'envio') filasPedido.push(['Recibe', venta.NombreReceptor], ['Teléfono', venta.TelefonoEntrega], ['Dirección', venta.DireccionEntrega]);
-        if (venta.FechaEstimadaEntrega && ![ESTADO_VENTA.ENTREGADA, ESTADO_VENTA.CANCELADA].includes(venta.EstadoID)) filasPedido.push(['Entrega estimada', new Date(venta.FechaEstimadaEntrega).toLocaleDateString('es-CO', { dateStyle: 'long' })]);
+        if (venta.FechaEstimadaEntrega && ![ESTADO_VENTA.ENTREGADA, ESTADO_VENTA.CANCELADA].includes(venta.EstadoID)) filasPedido.push(['Entrega estimada', formatear(venta.FechaEstimadaEntrega, { dateStyle: 'long' })]);
         if (venta.MetodoPago === 'transferencia' && venta.FechaTransferencia) filasPedido.push(['Transferencia', fecha(venta.FechaTransferencia)]);
 
         const wCaja = ancho / 2 - 8;
@@ -131,7 +132,7 @@ exports.descargarComprobante = async (req, res) => {
             'Gracias por comprar en StampLab.',
         ], y, { color: P.accentDark, fondo: P.accentSoft, borde: '#bfdbfe' });
 
-        E.pies(doc, `StampLab  ·  Comprobante de venta N.º ${String(venta.VentaID).padStart(6, '0')}  ·  Generado el ${new Date().toLocaleDateString('es-CO')}`);
+        E.pies(doc, `StampLab  ·  Comprobante de venta N.º ${String(venta.VentaID).padStart(6, '0')}  ·  Generado el ${formatear(new Date(), { day: 'numeric', month: 'numeric', year: 'numeric' })}`);
         doc.end();
     } catch (error) {
         console.error('Error al generar el comprobante:', error);

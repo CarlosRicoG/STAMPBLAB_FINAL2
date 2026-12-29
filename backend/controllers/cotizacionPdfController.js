@@ -21,6 +21,7 @@ const log = require('../utils/log');
 const { subtotalDetalle } = require('./cotizacionController');
 const PDFDocument = require('pdfkit');
 const E = require('../utils/pdfEstilo');
+const { formatear } = require('../utils/fechas');
 const { P } = E;
 const { leer: leerConfig } = require('../services/config');
 
@@ -374,7 +375,7 @@ exports.descargarPdfCotizacion = async (req, res) => {
             'El stock se descuenta únicamente al convertir la cotización en venta.',
         ], y);
 
-        E.pies(doc, `StampLab  ·  Cotización #${cotizacion.CotizacionID}  ·  Generado el ${new Date().toLocaleDateString('es-CO')}`);
+        E.pies(doc, `StampLab  ·  Cotización #${cotizacion.CotizacionID}  ·  Generado el ${formatear(new Date(), { day: 'numeric', month: 'numeric', year: 'numeric' })}`);
         doc.end();
 
         log(`✅ PDF generado correctamente para cotización #${cotizacionID}`);

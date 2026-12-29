@@ -5,6 +5,7 @@ import { getProveedores, createProveedor, updateProveedor, deleteProveedor, camb
 import Swal from "sweetalert2";
 import { escapeHtml } from "../utils/escapeHtml";
 import { C } from "../config/tokens";
+import useEscape from "../hooks/useEscape";
 
 /* ── Tokens de color ── */
 
@@ -29,6 +30,7 @@ const TH = { background: C.navyGrad, color: C.white, fontSize: 11, fontWeight: 7
 
 /* ── Modal detalle ── */
 const DetailModal = ({ show, onClose, proveedor, onEdit }) => {
+    useEscape(onClose, !!(show && proveedor));
     if (!show || !proveedor) return null;
     const isActive = proveedor.Estado === true || proveedor.Estado === "Activo";
     return (
