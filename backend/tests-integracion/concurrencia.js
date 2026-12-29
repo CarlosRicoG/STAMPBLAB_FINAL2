@@ -93,6 +93,25 @@ const si = (n, c, d = '') => { if (!c) bad++; console.log((c ? 'OK   ' : 'FALLA'
         si('las demás responden 400 (ya convertida), nunca 500', conv.filter((r) => r.s !== 201).every((r) => r.s === 400), conv.map((r) => r.s).join(','));
         await limpiarVentas(creadas);
         await call('DELETE', '/cotizaciones/' + CID, null, adm);
+
+        console.log('--- 7. Compras: registrar, editar y borrar a la vez');
+        await fijarStock(100);
+        const pr = (await call('GET', '/proveedores', null, adm)).j;
+        const proveedor = (pr.datos || pr).find((x) => x.Estado !== false && x.Estado !== 0);
+        const compra = (q) => ({ ProveedorRefId: proveedor.id, detalles: [{ TipoSeleccion: 'producto', ProductoID: 1, ColorID: 1, TallaID: 1, TelaID: 1, Cantidad: q, PrecioUnitario: 1000 }] });
+        const nuevas = await Promise.all(Array.from({ length: 8 }, () => call('POST', '/compras', compra(1), adm)));
+        si('8 compras simultáneas de la misma variante: todas se registran', nuevas.every((r) => r.s === 201), nuevas.map((r) => r.s).join(','));
+        si(`el stock sube exactamente lo comprado (stock: ${await stock()}, esperado 108)`, (await stock()) === 108);
+        const ids = nuevas.filter((r) => r.s === 201).map((r) => r.j.compra.CompraID);
+        const editadas = await Promise.all([2, 3, 4, 5].map((q) => call('PUT', '/compras/' + ids[0], compra(q), adm)));
+        const quedo = ((await call('GET', '/compras/' + ids[0], null, adm)).j.detalles || []).reduce((t, d) => t + d.Cantidad, 0);
+        const esperado = 100 + (ids.length - 1) + quedo;
+        si('editar la misma compra a la vez no da error 500', editadas.every((r) => r.s !== 500), editadas.map((r) => r.s).join(','));
+        si(`el stock refleja lo que quedó en la compra (${quedo} uds -> stock ${await stock()}, esperado ${esperado})`, (await stock()) === esperado);
+        const bajas = await Promise.all(Array.from({ length: 5 }, () => call('DELETE', '/compras/' + ids[0], null, adm)));
+        si(`borrar la misma compra 5 veces descuenta UNA sola vez (stock ${await stock()}, esperado ${esperado - quedo})`, (await stock()) === esperado - quedo);
+        si('solo un borrado tuvo éxito, los demás responden 404', bajas.filter((r) => r.s === 200).length === 1 && bajas.filter((r) => r.s === 404).length === 4, bajas.map((r) => r.s).join(','));
+        for (const id of ids.slice(1)) await call('DELETE', '/compras/' + id, null, adm);
     } finally {
         await fijarStock(original);
     }
