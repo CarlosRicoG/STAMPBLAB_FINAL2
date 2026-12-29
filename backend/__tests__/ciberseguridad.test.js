@@ -1,4 +1,5 @@
-jest.mock('../models', () => ({})); // los límites no tocan la base
+jest.mock('../models', () => ({ Usuario: { findOne: jest.fn() } }));
+jest.mock('../services/avisos', () => ({ paraAdmins: jest.fn().mockResolvedValue() }));
 const express = require('express');
 const fs = require('fs');
 const os = require('os');
@@ -54,6 +55,47 @@ describe('límites por cuenta', () => {
         expect(await post(url, {}, { 'x-id': '2' })).toBe(200);
         for (let i = 0; i < 4; i++) expect(await post(url, { mala: true }, { 'x-id': '9', 'x-rol': '1' })).toBe(400);
     });
+});
+
+describe('aviso de ataque', () => {
+    const antes = { ...process.env };
+    afterEach(() => { process.env = { ...antes }; jest.restoreAllMocks(); });
+    test('al bloquearse una cuenta real avisa UNA vez, sin escribir el correo completo en el registro', async () => {
+        process.env.LOGIN_MAX_FALLOS_CUENTA = '1';
+        const registro = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        require('../models').Usuario.findOne.mockResolvedValue({ DocumentoID: 1, Nombre: 'Jefe', RolID: 1 });
+        const { paraAdmins } = require('../services/avisos');
+        paraAdmins.mockClear();
+        const app = express(); app.use(express.json());
+        app.post('/login', crearLimiteLogin(), (req, res) => res.status(401).json({}));
+        const url = (await levantar(app)) + '/login';
+        const estados = []; for (let i = 0; i < 4; i++) estados.push(await post(url, { Correo: 'atacada@x.com' }));
+        expect(estados).toEqual([401, 429, 429, 429]);
+        await new Promise((r) => setTimeout(r, 20));
+        expect(paraAdmins).toHaveBeenCalledTimes(1);
+        expect(paraAdmins.mock.calls[0][0].mensaje).toMatch(/Jefe \(ADMINISTRADOR\)/);
+        expect(registro.mock.calls.flat().join(' ')).not.toContain('atacada@x.com');
+    });
+});
+
+describe('cifrado de respaldos', () => {
+    const { cerrar, abrir, errorClave } = require('../utils/cifrado');
+    const clave = 'una clave larga de prueba';
+    test('se abre con la clave y el contenido no queda a la vista', () => {
+        const datos = Buffer.from('INSERT INTO usuarios VALUES (ana)');
+        const paquete = cerrar(datos, clave);
+        expect(paquete.includes('usuarios')).toBe(false);
+        expect(abrir(paquete, clave).equals(datos)).toBe(true);
+        expect(abrir(cerrar(Buffer.alloc(0), clave), clave)).toHaveLength(0);
+    });
+    test('con otra clave, alterado o de otro formato: no se abre', () => {
+        const paquete = cerrar(Buffer.from('hola'), clave);
+        expect(() => abrir(paquete, 'otra clave larga distinta')).toThrow(/no es correcta/);
+        paquete[paquete.length - 1] ^= 1;
+        expect(() => abrir(paquete, clave)).toThrow(/dañado/);
+        expect(() => abrir(Buffer.from('x'), clave)).toThrow(/No es un respaldo/);
+    });
+    test('exige una clave larga', () => { expect(errorClave('corta')).toMatch(/16/); expect(errorClave(clave)).toBeNull(); });
 });
 
 describe('contraseñas comunes', () => {

@@ -85,7 +85,8 @@ Son 8 scripts E2E (los de la tabla). Para dejar la BD en el estado que esperan l
 - **Comprobante PDF:** `GET /api/ventas/:id/factura` (cliente dueño o administrador); botón *Descargar comprobante* en Mis compras y en el detalle del pedido. No es factura electrónica DIAN.
 - **Pedidos entregados:** el administrador no puede eliminar pedidos pagados, en producción o entregados (son historial); solo cancelarlos.
 - **Indicadores:** cuentan pedidos (no líneas) del año en curso y usan la hora de Colombia (`ZONA_HORARIA`, por defecto `-05:00`).
-- **Respaldo:** `cd backend && npm run respaldo` copia `uploads/` y exporta la base si `mysqldump` está instalado (carpeta `RESPALDO_DIR`).
+- **Respaldo:** `cd backend && npm run respaldo` copia `uploads/` y exporta la base si `mysqldump` está instalado (carpeta `RESPALDO_DIR`). Con `RESPALDO_CLAVE` (16+ caracteres) queda cifrado; se abre con `npm run respaldo:abrir -- <carpeta>`. Si la base no se copió, el comando falla.
+- **Si hay un ataque o robo de información:** seguir `docs/PLAN-INCIDENTES.md`.
 - `seed-demo` queda bloqueado con `NODE_ENV=production` (crea cuentas con claves conocidas).
 
 ## Flujo cliente ⇄ administrador
