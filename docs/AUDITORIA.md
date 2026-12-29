@@ -89,12 +89,12 @@ Documentos relacionados: `PRD.md` (producto) y `TDD.md` (diseño técnico).
 
 **Pendientes:**
 - ⏳ 20 avisos `react-hooks/exhaustive-deps` (arreglarlos implica refactorizar lógica).
-- ⏳ `PUT /inventarioproducto/:id` sobrescribe un valor absoluto: puede pisar ventas simultáneas (es lo que hace el formulario del panel).
+- ✅ `PUT /inventarioproducto/:id`: el panel envía `StockAnterior`; si no se tocó el stock no se escribe y, si hubo ventas mientras se editaba, responde 409 con el stock real.
 - ⏳ Precio por catálogo (`/ventas`, base + talla) distinto al de cotización (suma además tela): decidir una regla.
 - ⏳ Migración: las ventas pendientes anteriores a la columna `InventarioID` quedan sin ella. Se mitigó con un respaldo en `devolver` (resuelve por producto, color y talla); no hay *backfill* en la BD.
 - ✅ Los `Services` de compras, tallas e insumos ya no imprimen objetos de negocio con `console.log`.
 - ✅ `CotizacionProducto` (modelo y controlador sin ruta y sin tabla en las migraciones vigentes): eliminado, junto con `detalleventas` y `detallecompras` (CRUD directo que saltaba las reglas de stock y totales), `PUT /api/cotizaciones/detalle/:id` (evadía el bloqueo de cotizaciones aprobadas) y `POST /api/usuarios/login` (duplicado del login con límite de intentos).
-- ⏳ `GET /api/insumos` e `/inventarioproducto` son públicos y exponen costos y stock.
+- 🟡 `GET /api/insumos`: visitantes y clientes solo reciben telas, sin existencias. `/inventarioproducto` sigue público porque la tienda muestra disponibilidad.
 - ⏳ Compras: no valida que el insumo esté activo (hacerlo bloquearía editar compras históricas de insumos desactivados después).
 
 ## 5. Limitaciones y decisiones conocidas

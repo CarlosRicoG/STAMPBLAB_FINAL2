@@ -50,6 +50,22 @@ const adminParaEscritura = (req, res, next) => {
     return verificarToken(req, res, (err) => (err ? next(err) : soloAdmin(req, res, next)));
 };
 
+/**
+ * Lecturas públicas con datos internos: nunca rechaza, pero marca `req.vistaPublica` si quien pide no es administrador
+ * (sin sesión, sesión vencida o cliente) para que el controlador entregue solo lo que necesita la tienda.
+ */
+const marcarVistaPublica = async (req, res, next) => {
+    req.vistaPublica = true;
+    try {
+        const token = req.headers['authorization'];
+        if (token) {
+            const datos = jwt.verify(token.replace('Bearer ', ''), JWT_SECRET, { algorithms: ['HS256'] });
+            if (!datos.tipo && Number(datos.rol) === ROL_ADMIN && (await sesion.estaVigente(datos))) req.vistaPublica = false;
+        }
+    } catch { /* token inválido: se atiende como visitante */ }
+    next();
+};
+
 /** Permite al propio usuario o a un administrador. `param` es el parámetro de ruta con el DocumentoID. */
 const propioOAdmin = (param = 'id') => (req, res, next) => {
     if (esAdmin(req) || String(req.usuario?.id) === String(req.params[param])) return next();
@@ -61,5 +77,6 @@ module.exports.verificarToken = verificarToken;
 module.exports.soloAdmin = soloAdmin;
 module.exports.admin = admin;
 module.exports.adminParaEscritura = adminParaEscritura;
+module.exports.marcarVistaPublica = marcarVistaPublica;
 module.exports.propioOAdmin = propioOAdmin;
 module.exports.esAdmin = esAdmin;

@@ -5,9 +5,13 @@ const { existeNombreEquivalente } = require('../utils/nombres');
 // =========================================================
 // Obtener todos los insumos (Nodos: 1 al 4)
 // =========================================================
+// La tienda solo necesita las telas y su recargo; existencias y demás insumos son datos internos del negocio
+// (la base compara 'Tela' sin distinguir mayúsculas)
+const CAMPOS_PUBLICOS = ['InsumoID', 'Nombre', 'Tipo', 'PrecioTela', 'Estado'];
+
 exports.getAllInsumos = async (req, res) => {
   try {                                                                               // 1
-    res.json(await listarPaginado(Insumo, {}, req.query));                          // 2-3
+    res.json(await listarPaginado(Insumo, req.vistaPublica ? { where: { Tipo: 'Tela' }, attributes: CAMPOS_PUBLICOS } : {}, req.query));                          // 2-3
   } catch (error) {                                                                   // 4
     res.status(500).json({
       message: 'Error al obtener insumos',
@@ -21,9 +25,9 @@ exports.getAllInsumos = async (req, res) => {
 // =========================================================
 exports.getInsumoById = async (req, res) => {
   try {
-    const insumo = await Insumo.findByPk(req.params.id);
+    const insumo = await Insumo.findByPk(req.params.id, req.vistaPublica ? { attributes: CAMPOS_PUBLICOS } : undefined);
 
-    if (!insumo) {
+    if (!insumo || (req.vistaPublica && String(insumo.Tipo).toLowerCase() !== 'tela')) {
       return res.status(404).json({ message: 'Insumo no encontrado' });
     }
 

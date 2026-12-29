@@ -1,12 +1,13 @@
 const express = require('express');
 const router = express.Router();
+const { marcarVistaPublica } = require('../middleware/authMiddleware');
 const insumoController = require('../controllers/insumoController');
 
 // GET /api/insumos - Obtener todos los insumos
-router.get('/', insumoController.getAllInsumos);
+router.get('/', marcarVistaPublica, insumoController.getAllInsumos);
 
 // GET /api/insumos/:id - Obtener un insumo por ID
-router.get('/:id', insumoController.getInsumoById);
+router.get('/:id', marcarVistaPublica, insumoController.getInsumoById);
 
 // POST /api/insumos - Crear un nuevo insumo
 router.post('/', insumoController.createInsumo);

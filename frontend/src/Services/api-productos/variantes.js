@@ -64,6 +64,8 @@ export const updateVariante = async (id, data) => {
   try {
     const updateData = {
       Stock: data.Stock !== undefined ? parseInt(data.Stock) : undefined,
+      // Lo que mostraba el formulario: el servidor avisa si hubo ventas mientras se editaba
+      StockAnterior: data.StockAnterior !== undefined ? parseInt(data.StockAnterior) : undefined,
       Estado: data.Estado !== undefined ? (data.Estado ? 1 : 0) : undefined,
       TelaID: data.TelaID !== undefined ? (data.TelaID ? parseInt(data.TelaID) : null) : undefined // 🆕
     };
