@@ -274,6 +274,8 @@ exports.createCompra = async (req, res) => {
 
     // ── Preparar y crear detalles (resuelve variantes automáticamente) ──
     const detallesPreparados = await prepararDetalles(detalles, nuevaCompra.CompraID, t);
+    // Bloquea el stock en orden ANTES de insertar: si no, dos compras simultáneas de lo mismo se bloquean entre sí (deadlock)
+    await validarReversionStock([], detallesPreparados, t);
     await DetalleCompra.bulkCreate(detallesPreparados, { transaction: t });
 
     // ── Incrementar stock para cada detalle ──
@@ -303,7 +305,8 @@ exports.updateCompra = async (req, res) => {
   try {
     const { ProveedorRefId, FechaCompra, detalles } = req.body;
 
-    const compra = await Compra.findByPk(req.params.id, { transaction: t });
+    // Se bloquea la compra: dos ediciones o borrados a la vez no pueden revertir el mismo stock dos veces
+    const compra = await Compra.findByPk(req.params.id, { transaction: t, lock: t.LOCK?.UPDATE });
     if (!compra) throw new ErrorCompra('Compra no encontrada', 404);
 
     const errorDetalles = validarDetalles(detalles);
@@ -334,7 +337,7 @@ exports.updateCompra = async (req, res) => {
     }, { transaction: t });
 
     // ── Preparar nuevos detalles y validar que el ajuste de stock sea posible ──
-    const detallesAnteriores = await DetalleCompra.findAll({ where: { CompraID: compra.CompraID }, transaction: t });
+    const detallesAnteriores = await DetalleCompra.findAll({ where: { CompraID: compra.CompraID }, transaction: t, lock: t.LOCK?.UPDATE });
     const detallesPreparados = await prepararDetalles(detalles, compra.CompraID, t);
     await validarReversionStock(detallesAnteriores, detallesPreparados, t);
 
@@ -370,11 +373,12 @@ exports.updateCompra = async (req, res) => {
 exports.deleteCompra = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const compra = await Compra.findByPk(req.params.id, { transaction: t });
+    // Se bloquea la compra: dos ediciones o borrados a la vez no pueden revertir el mismo stock dos veces
+    const compra = await Compra.findByPk(req.params.id, { transaction: t, lock: t.LOCK?.UPDATE });
     if (!compra) throw new ErrorCompra('Compra no encontrada', 404);
 
     // ── Revertir stock antes de eliminar (sin dejar stock negativo) ──
-    const detalles = await DetalleCompra.findAll({ where: { CompraID: compra.CompraID }, transaction: t });
+    const detalles = await DetalleCompra.findAll({ where: { CompraID: compra.CompraID }, transaction: t, lock: t.LOCK?.UPDATE });
     await validarReversionStock(detalles, [], t);
     for (const detalle of detalles) {
       await decrementarStockDetalle(detalle, t);

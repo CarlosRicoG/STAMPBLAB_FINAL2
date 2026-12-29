@@ -135,4 +135,33 @@ describe('CompraController - Pruebas Unitarias', () => {
         });
     });
 
+    describe('bloqueos (compras simultáneas)', () => {
+        const { sequelize } = require('../models');
+        const conBloqueo = () => sequelize.transaction.mockResolvedValueOnce({ commit: jest.fn(), rollback: jest.fn(), LOCK: { UPDATE: 'UPDATE' } });
+
+        test('borrar bloquea la compra antes de tocar el stock', async () => {
+            conBloqueo();
+            Compra.findByPk.mockReset().mockResolvedValue(null);
+            await controller.deleteCompra({ params: { id: '1' } }, mockRes());
+            expect(Compra.findByPk.mock.calls[0][1]).toMatchObject({ lock: 'UPDATE' });
+        });
+
+        test('editar bloquea la compra antes de tocar el stock', async () => {
+            conBloqueo();
+            Compra.findByPk.mockReset().mockResolvedValue(null);
+            await controller.updateCompra({ params: { id: '1' }, body: {} }, mockRes());
+            expect(Compra.findByPk.mock.calls[0][1]).toMatchObject({ lock: 'UPDATE' });
+        });
+
+        test('registrar bloquea el stock antes de insertar los detalles', async () => {
+            conBloqueo();
+            Proveedor.findByPk.mockResolvedValue({ id: 1, Nit: '900123' });
+            Compra.create.mockResolvedValue({ CompraID: 10 });
+            const orden = [];
+            Insumo.findByPk.mockReset().mockImplementation(async (_id, o) => { if (o?.lock) orden.push('bloqueo'); return { InsumoID: 1, Nombre: 'Hilo', Stock: 0 }; });
+            DetalleCompra.bulkCreate.mockReset().mockImplementation(async () => { orden.push('insertar'); });
+            await controller.createCompra({ body: { ProveedorRefId: 1, detalles: [{ TipoSeleccion: 'insumo', InsumoID: 1, Cantidad: 3, PrecioUnitario: 500 }] } }, mockRes());
+            expect(orden).toEqual(['bloqueo', 'insertar']);
+        });
+    });
 });

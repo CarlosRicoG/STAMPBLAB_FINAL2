@@ -61,8 +61,9 @@ const ProductosLanding = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se ejecuta solo cuando cambia esta dependencia; usa la versión actual de las funciones
     }, [location.state]);
 
-    const cargarDatos = async () => {
-        setCargando(true);
+    // `silencioso`: refresca el stock sin tapar la pantalla ni avisar si falla (se conserva lo que ya se veía)
+    const cargarDatos = async ({ silencioso = false } = {}) => {
+        if (!silencioso) setCargando(true);
         try {
             const [pRes, tRes] = await Promise.all([getProductos(), getTallas()]);
             const data = pRes.datos || pRes;
@@ -70,7 +71,7 @@ const ProductosLanding = () => {
             setTallas(tRes.datos || tRes);
         } catch (e) {
             console.error(e);
-            swalTop({ icon: "error", title: "No pudimos cargar los productos", text: "Revisa tu conexión e intenta de nuevo.", confirmButtonColor: C.navy });
+            if (!silencioso) swalTop({ icon: "error", title: "No pudimos cargar los productos", text: "Revisa tu conexión e intenta de nuevo.", confirmButtonColor: C.navy });
         }
         finally { setCargando(false); }
     };
@@ -170,6 +171,7 @@ const ProductosLanding = () => {
         setPaymentOpen(false);
         vaciar();
         setOrderSuccess(ventaId);
+        cargarDatos({ silencioso: true }); // el stock acaba de bajar
     };
 
     const usuario = (() => { try { return JSON.parse(localStorage.getItem("usuario")); } catch { return null; } })();
