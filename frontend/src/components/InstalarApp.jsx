@@ -6,7 +6,10 @@ import useEscape from "../hooks/useEscape";
 const esStandalone = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
-const esIOS = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+// El iPad se identifica como Mac: se distingue por la pantalla táctil
+const esIOS = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent)
+  || (/macintosh/i.test(window.navigator.userAgent) && window.navigator.maxTouchPoints > 1);
+const esAndroid = () => /android/i.test(window.navigator.userAgent);
 
 export default function InstalarApp() {
   const [evento, setEvento] = useState(null);
@@ -37,20 +40,22 @@ export default function InstalarApp() {
 
   const pasos = esIOS()
     ? ["Abre esta página en Safari.", "Toca el botón Compartir.", "Elige «Agregar a pantalla de inicio»."]
+    : esAndroid()
+    ? ["Abre esta página en Chrome.", "Toca el menú ⋮ de arriba a la derecha.", "Elige «Instalar app» o «Agregar a la pantalla principal»."]
     : ["Abre esta página en Chrome o Edge.", "Haz clic en el icono de instalar (⊕) al final de la barra de direcciones, o en el menú ⋮ → «Instalar StampLab».", "Confirma con «Instalar»; la app quedará en tu escritorio."];
 
   return (
     <>
       <button
         onClick={instalar}
-        aria-label="Cómo instalar la aplicación"
+        aria-label={evento ? "Instalar la aplicación" : "Cómo instalar la aplicación"}
         style={{
           position: "fixed", left: 16, bottom: 16, zIndex: 1050, display: "flex", alignItems: "center", gap: 8,
           padding: "10px 16px", border: 0, borderRadius: 999, color: C.white, fontWeight: 700, fontSize: 13,
           background: "linear-gradient(135deg, #4f8ef7, #7c3aed)", boxShadow: "0 8px 20px rgba(124,58,237,.35)", cursor: "pointer",
         }}
       >
-        <FaDownload aria-hidden="true" /> Cómo instalar
+        <FaDownload aria-hidden="true" /> {evento ? "Instalar app" : "Cómo instalar"}
       </button>
 
       {ayuda && (

@@ -24,12 +24,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo.png'],
+      includeAssets: ['logo.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'StampLab',
+        id: '/',
+        name: 'StampLab | Estampados personalizados',
         short_name: 'StampLab',
-        description: 'Sistema de gestión StampLab',
-        lang: 'es',
+        description: 'Cotiza y compra estampados personalizados: serigrafía, sublimación, bordado y vinilo.',
+        lang: 'es-CO',
+        categories: ['shopping', 'business'],
         start_url: '/',
         scope: '/',
         display: 'standalone',
@@ -38,7 +40,14 @@ export default defineConfig({
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          // Con margen: Android recorta el icono en círculo y el logo a sangre quedaba cortado
+          { src: 'pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        // Al mantener pulsado el icono de la app
+        shortcuts: [
+          { name: 'Cotizar un estampado', short_name: 'Cotizar', url: '/cotizacionesLanding', icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Ver productos', short_name: 'Productos', url: '/productosLanding', icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Mis compras', short_name: 'Compras', url: '/miscompras', icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {
@@ -51,6 +60,13 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          // Tipografía Outfit: sin esto, la app sin conexión se ve con otra letra
+          { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'stamplab-fuentes-css' } },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'stamplab-fuentes', expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 }, cacheableResponse: { statuses: [0, 200] } },
+          },
           {
             // JS con hash en el nombre (inmutable): lo que no está precargado se guarda al visitarlo y sigue funcionando sin conexión
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/') && url.pathname.endsWith('.js'),
