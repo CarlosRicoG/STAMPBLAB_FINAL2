@@ -19,29 +19,48 @@ const SIN_PRECIO = `EXISTS (SELECT 1 FROM detallecotizacion d JOIN cotizaciontec
 const ESTADOS_POR_AVANZAR = [ESTADO_VENTA.PAGADA, ESTADO_VENTA.EN_PRODUCCION, ESTADO_VENTA.LISTA_ENTREGA];
 const COMPROBANTE_POR_REVISAR = `v.EstadoID = :pendiente AND v.MetodoPago = 'transferencia' AND v.ComprobanteTransferencia IS NOT NULL AND v.ComprobanteTransferencia <> '' AND v.ComprobanteMotivoRechazo IS NULL`;
 
+const STOCK_BAJO_DE = `FROM inventarioproducto i JOIN productos p ON p.ProductoID = i.ProductoID JOIN colores co ON co.ColorID = i.ColorID JOIN tallas ta ON ta.TallaID = i.TallaID
+        WHERE i.Estado = 1 AND i.Stock <= :minimo`;
+
+/** Cuántas filas hay por estado; devuelve una función estado -> cantidad (0 si no hay). */
+async function porEstado(tabla) {
+    const filas = await q(`SELECT EstadoID, COUNT(*) n FROM ${tabla} GROUP BY EstadoID`);
+    const mapa = new Map(filas.map((f) => [Number(f.EstadoID), Number(f.n)]));
+    return (estado) => mapa.get(Number(estado)) || 0;
+}
+
+/** Total real de variantes con stock bajo (sin tope). */
+async function contarStockBajo() {
+    const { stockMinimo } = configuracion.leer();
+    return stockMinimo ? uno(`SELECT COUNT(*) n ${STOCK_BAJO_DE}`, { minimo: stockMinimo }) : 0;
+}
+
 async function stockBajo(limite = 50) {
     const { stockMinimo } = configuracion.leer();
     if (!stockMinimo) return [];
     return q(`SELECT i.InventarioID, p.Nombre AS producto, co.Nombre AS color, ta.Nombre AS talla, i.Stock AS stock, :minimo AS minimo
-        FROM inventarioproducto i JOIN productos p ON p.ProductoID = i.ProductoID JOIN colores co ON co.ColorID = i.ColorID JOIN tallas ta ON ta.TallaID = i.TallaID
-        WHERE i.Estado = 1 AND i.Stock <= :minimo ORDER BY i.Stock ASC, p.Nombre LIMIT ${Number(limite)}`, { minimo: stockMinimo });
+        ${STOCK_BAJO_DE} ORDER BY i.Stock ASC, p.Nombre LIMIT ${Number(limite)}`, { minimo: stockMinimo });
 }
 
 router.get('/pendientes', async (req, res) => {
     try {
         const r = { pendiente: ESTADO_VENTA.PENDIENTE };
-        const cotizacionesPendientes = await uno('SELECT COUNT(*) n FROM cotizaciones c WHERE c.EstadoID = :e', { e: ESTADO_COTIZACION.PENDIENTE });
-        const cotizacionesSinPrecio = await uno(`SELECT COUNT(*) n FROM cotizaciones c WHERE c.EstadoID IN (:e, :r) AND ${SIN_PRECIO}`, { e: ESTADO_COTIZACION.PENDIENTE, r: ESTADO_COTIZACION.EN_REVISION });
-        const cotizacionesAprobadasSinRespuesta = await uno('SELECT COUNT(*) n FROM cotizaciones c WHERE c.EstadoID = :e', { e: ESTADO_COTIZACION.APROBADA });
-        const pedidosPendientes = await uno('SELECT COUNT(*) n FROM ventas v WHERE v.EstadoID = :e', { e: ESTADO_VENTA.PENDIENTE });
-        const comprobantesPorRevisar = await uno(`SELECT COUNT(*) n FROM ventas v WHERE ${COMPROBANTE_POR_REVISAR}`, r);
-        const porEstado = async (e) => uno('SELECT COUNT(*) n FROM ventas v WHERE v.EstadoID = :e', { e });
-        const pedidosPorProducir = await porEstado(ESTADO_VENTA.PAGADA);
-        const pedidosEnProduccion = await porEstado(ESTADO_VENTA.EN_PRODUCCION);
-        const pedidosListos = await porEstado(ESTADO_VENTA.LISTA_ENTREGA);
-        const stockBajoCount = (await stockBajo(500)).length;
+        const porAtender = { e: ESTADO_COTIZACION.PENDIENTE, r: ESTADO_COTIZACION.EN_REVISION };
+        // Se consulta cada 30 s: un solo recorrido por tabla en vez de una consulta por estado
+        const [cotizaciones, ventas, cotizacionesSinPrecio, comprobantesPorRevisar, stockBajoCount] = await Promise.all([
+            porEstado('cotizaciones'), porEstado('ventas'),
+            uno(`SELECT COUNT(*) n FROM cotizaciones c WHERE c.EstadoID IN (:e, :r) AND ${SIN_PRECIO}`, porAtender),
+            uno(`SELECT COUNT(*) n FROM ventas v WHERE ${COMPROBANTE_POR_REVISAR}`, r),
+            contarStockBajo(),
+        ]);
+        const cotizacionesPendientes = cotizaciones(ESTADO_COTIZACION.PENDIENTE);
+        const cotizacionesAprobadasSinRespuesta = cotizaciones(ESTADO_COTIZACION.APROBADA);
+        const pedidosPendientes = ventas(ESTADO_VENTA.PENDIENTE);
+        const pedidosPorProducir = ventas(ESTADO_VENTA.PAGADA);
+        const pedidosEnProduccion = ventas(ESTADO_VENTA.EN_PRODUCCION);
+        const pedidosListos = ventas(ESTADO_VENTA.LISTA_ENTREGA);
         // Misma definición que la bandeja "Hoy": así el número del menú coincide con lo que se ve al abrirla
-        const cotizacionesPorAtender = await uno('SELECT COUNT(*) n FROM cotizaciones c WHERE c.EstadoID IN (:e, :r)', { e: ESTADO_COTIZACION.PENDIENTE, r: ESTADO_COTIZACION.EN_REVISION });
+        const cotizacionesPorAtender = cotizacionesPendientes + cotizaciones(ESTADO_COTIZACION.EN_REVISION);
         res.json({
             cotizacionesPendientes, cotizacionesSinPrecio, cotizacionesAprobadasSinRespuesta, pedidosPendientes, comprobantesPorRevisar,
             pedidosPorProducir, pedidosEnProduccion, pedidosListos, stockBajoCount, cotizacionesPorAtender,
@@ -69,14 +88,14 @@ router.get('/hoy', async (req, res) => {
             .map((v) => ({ ...v, total: Number(v.total) || 0 }));
 
         // Las listas se recortan (15/10/30/30); los totales son los reales, para que los números no mientan
-        const stockBajoTodo = await stockBajo(500);
+        const stockBajoLista = await stockBajo(30);
         const totales = {
             cotizaciones: await uno('SELECT COUNT(*) n FROM cotizaciones c WHERE c.EstadoID IN (:e, :r)', { e: ESTADO_COTIZACION.PENDIENTE, r: ESTADO_COTIZACION.EN_REVISION }),
             comprobantes: await uno(`SELECT COUNT(*) n FROM ventas v WHERE ${COMPROBANTE_POR_REVISAR}`, { pendiente: ESTADO_VENTA.PENDIENTE }),
             pedidos: await uno('SELECT COUNT(*) n FROM ventas v WHERE v.EstadoID IN (:estados)', { estados: ESTADOS_POR_AVANZAR }),
-            stockBajo: stockBajoTodo.length,
+            stockBajo: await contarStockBajo(),
         };
-        res.json({ cotizacionesPendientes, comprobantesPorRevisar, pedidosPorAvanzar, stockBajo: stockBajoTodo.slice(0, 30), totales });
+        res.json({ cotizacionesPendientes, comprobantesPorRevisar, pedidosPorAvanzar, stockBajo: stockBajoLista, totales });
     } catch (e) {
         console.error('Error en resumen/hoy:', e);
         res.status(500).json({ message: 'Error al armar la bandeja de hoy' });

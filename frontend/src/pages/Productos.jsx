@@ -195,7 +195,9 @@ const Productos = () => {
   useEscape(() => setShowModal(false), !!(showModal && productoSel));
   useEscape(() => setImagenModal(null), !!imagenModal);
 
+  const reqId = useRef(0);
   const cargarDatos = async (page = paginaActual, limit = itemsPorPagina, search = busqueda) => {
+    const id = ++reqId.current;
     setCargando(true);
     try {
       const [pRes, cRes, tRes, teRes] = await Promise.all([
@@ -205,6 +207,7 @@ const Productos = () => {
         getTelas()
       ]);
 
+      if (id !== reqId.current) return; // respuesta vieja: ya se pidió otra
       const prods = pRes.datos || [];
       setProductos(prods);
       setTotalItems(pRes.total || 0);
@@ -227,11 +230,12 @@ const Productos = () => {
           bajoMap[p.ProductoID] = minimo > 0 ? vs.filter(v => v.Estado !== false && (v.Stock || 0) <= minimo).length : 0;
         } catch { stockMap[p.ProductoID] = 0; }
       }));
+      if (id !== reqId.current) return;
       setStock(stockMap);
       setBajo(bajoMap);
 
-    } catch { Swal.fire("Error", "No se pudieron cargar los datos", "error"); }
-    finally { setCargando(false); }
+    } catch { if (id === reqId.current) Swal.fire("Error", "No se pudieron cargar los datos", "error"); }
+    finally { if (id === reqId.current) setCargando(false); }
   };
 
 
