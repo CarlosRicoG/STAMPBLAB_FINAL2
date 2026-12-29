@@ -86,6 +86,7 @@ Son 8 scripts E2E (los de la tabla). Para dejar la BD en el estado que esperan l
 - **Pedidos entregados:** el administrador no puede eliminar pedidos pagados, en producción o entregados (son historial); solo cancelarlos.
 - **Indicadores:** cuentan pedidos (no líneas) del año en curso y usan la hora de Colombia (`ZONA_HORARIA`, por defecto `-05:00`).
 - **Respaldo:** `cd backend && npm run respaldo` copia `uploads/` y exporta la base si `mysqldump` está instalado (carpeta `RESPALDO_DIR`). Con `RESPALDO_CLAVE` (16+ caracteres) queda cifrado; se abre con `npm run respaldo:abrir -- <carpeta>`. Si la base no se copió, el comando falla.
+- **App instalable (PWA):** solo funciona compilada (`npm run build` y `npm run preview -- --port 5173`), no con `npm run dev`. Se instala desde `localhost` o con HTTPS; en el celular exige un dominio con HTTPS. Sin internet abre la app y avisa; precios y pedidos nunca se guardan en el equipo. Prueba: `node e2e/pwa.js`.
 - **Si hay un ataque o robo de información:** seguir `docs/PLAN-INCIDENTES.md`.
 - `seed-demo` queda bloqueado con `NODE_ENV=production` (crea cuentas con claves conocidas).
 
