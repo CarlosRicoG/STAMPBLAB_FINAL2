@@ -83,6 +83,15 @@ describe('variantesBajas: una consulta por tabla', () => {
         expect(db.Producto.findAll.mock.calls[0][0].where.ProductoID).toEqual([10, 11]);
     });
 
+    test('la misma variante en varias líneas: suma lo pedido y avisa una sola vez', async () => {
+        db.DetalleVenta.findAll.mockResolvedValue([{ InventarioID: 1, Cantidad: 1 }, { InventarioID: 1, Cantidad: 1 }]); // 6 -> 4 (mínimo 5)
+        db.InventarioProducto.findAll.mockResolvedValue([{ InventarioID: 1, ProductoID: 10, ColorID: 100, TallaID: 1000, Stock: 4 }]);
+        db.Producto.findAll.mockResolvedValue([{ ProductoID: 10, Nombre: 'Camiseta' }]); db.Color.findAll.mockResolvedValue([]); db.Talla.findAll.mockResolvedValue([]);
+        const bajas = await notificaciones.variantesBajas(7);
+        expect(bajas).toHaveLength(1);
+        expect(bajas[0]).toMatchObject({ producto: 'Camiseta', stock: 4 });
+    });
+
     test('si ninguna cruza el mínimo no consulta productos, colores ni tallas', async () => {
         db.DetalleVenta.findAll.mockResolvedValue([{ InventarioID: 3, Cantidad: 1 }]);
         db.InventarioProducto.findAll.mockResolvedValue([{ InventarioID: 3, ProductoID: 11, ColorID: 101, TallaID: 1000, Stock: 20 }]);

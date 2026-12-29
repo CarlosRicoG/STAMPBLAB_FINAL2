@@ -190,8 +190,11 @@ const VentasPendientes = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se ejecuta solo cuando cambia esta dependencia; usa la versión actual de las funciones
     useEffect(() => { loadVentasPendientes(1, itemsPorPagina, ""); loadEstadosVenta(); }, []);
 
+    const ultimoFiltro = useRef(filtro);
     useEffect(() => {
+        if (ultimoFiltro.current === filtro) return undefined; // ya se cargó al montar: solo se recarga cuando cambia el texto buscado
         const timeout = setTimeout(() => {
+            ultimoFiltro.current = filtro;
             setPaginaActual(1);
             loadVentasPendientes(1, itemsPorPagina, filtro);
         }, 350);

@@ -7,6 +7,7 @@ import logo from "../../assets/images/nuevo_logo_stamplab.png";
 import { cerrarSesion } from "../../Services/api-auth/auth";
 import { useResumenCliente } from "./clienteKit";
 import { C } from "../../config/tokens";
+import useEscape from "../../hooks/useEscape";
 
 /* Punto/contador de "hay algo que requiere tu atención" */
 const PuntoAtencion = ({ n, style }) => n > 0 ? (
@@ -20,6 +21,7 @@ const PuntoAtencion = ({ n, style }) => n > 0 ? (
 
 /* ── Modal Perfil ── */
 const PerfilModal = ({ show, onClose, userData, onLogout, pendientes = 0 }) => {
+    useEscape(onClose, !!(show && userData));
     if (!show || !userData) return null;
     return (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>

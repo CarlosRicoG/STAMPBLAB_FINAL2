@@ -39,6 +39,28 @@ describe("Clientes (panel)", () => {
         await waitFor(() => expect(getUsuarios).toHaveBeenCalledWith({ page: 1, limit: 10, search: "pedro", rolID: 2 }), { timeout: 3000 });
     });
 
+    test("al abrir carga UNA sola vez; buscar y borrar el texto vuelve a cargar todo", async () => {
+        render(<Clientes />);
+        await screen.findByText("Laura Gómez");
+        await new Promise((r) => setTimeout(r, 500)); // más que la pausa de búsqueda (350 ms)
+        expect(getUsuarios).toHaveBeenCalledTimes(1);
+        const caja = screen.getByRole("textbox");
+        fireEvent.change(caja, { target: { value: "lau" } });
+        await waitFor(() => expect(getUsuarios).toHaveBeenCalledTimes(2));
+        fireEvent.change(caja, { target: { value: "" } });
+        await waitFor(() => expect(getUsuarios).toHaveBeenCalledTimes(3));
+    });
+
+    test("Escape cierra el detalle del cliente", async () => {
+        render(<Clientes />);
+        await screen.findByText("Laura Gómez");
+        const antes = document.body.textContent;
+        fireEvent.click(screen.getAllByTitle(/ver/i)[0]);
+        await waitFor(() => expect(document.body.textContent).not.toBe(antes));
+        fireEvent.keyDown(document, { key: "Escape" });
+        await waitFor(() => expect(document.body.textContent).toBe(antes));
+    });
+
     test("sin clientes muestra el aviso vacío", async () => {
         getUsuarios.mockResolvedValue(pagina([]));
         render(<Clientes />);
@@ -94,9 +116,7 @@ describe("Clientes (panel)", () => {
         await screen.findByText("Laura Gómez");
         fireEvent.click(screen.getAllByTitle("Eliminar")[1]);
         await waitFor(() => expect(deleteUsuario).toHaveBeenCalledWith("20"));
-        // al montar, la pantalla carga y el efecto de búsqueda (con pausa de 350 ms) vuelve a cargar: el total exacto depende
-        // de la velocidad, así que se exige "al menos una carga más después de borrar", no un número fijo
-        await waitFor(() => expect(getUsuarios.mock.calls.length).toBeGreaterThanOrEqual(2));
+        await waitFor(() => expect(getUsuarios).toHaveBeenCalledTimes(2));
     });
 
     test("Editar abre el formulario", async () => {

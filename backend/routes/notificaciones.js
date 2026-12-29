@@ -9,6 +9,7 @@ const express = require('express');
 const { Op } = require('sequelize');
 const db = require('../models');
 const { verificarToken } = require('../middleware/authMiddleware');
+const { formatear } = require('../utils/fechas');
 
 const router = express.Router();
 router.use(verificarToken);
@@ -21,7 +22,7 @@ const hace = (fecha) => {
     const min = Math.floor(seg / 60); if (min < 60) return `Hace ${min} min`;
     const h = Math.floor(min / 60); if (h < 24) return `Hace ${h} ${h === 1 ? 'hora' : 'horas'}`;
     const d = Math.floor(h / 24); if (d < 30) return `Hace ${d} ${d === 1 ? 'día' : 'días'}`;
-    return new Date(fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatear(fecha, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 const aJson = (n) => ({ id: n.NotificacionID, tipo: n.Tipo, mensaje: n.Mensaje, enlace: n.Enlace, leida: !!n.Leida, archivada: !!n.Archivada, fecha: n.Fecha, hace: hace(n.Fecha) });
 const mias = (req) => ({ DocumentoID: req.usuario.id });

@@ -9,6 +9,7 @@ const correo = require('./correo');
 const plantillas = require('./plantillas');
 const avisos = require('./avisos');
 const configuracion = require('./config');
+const { formatear } = require('../utils/fechas');
 
 const seguro = (fn) => (...args) => fn(...args).catch((e) => console.error('[notificaciones]', e.message));
 const cop = plantillas.cop;
@@ -46,9 +47,12 @@ async function variantesBajas(ventaId) {
     const unicos = (lista) => [...new Set(lista)];
     const inventario = await db.InventarioProducto.findAll({ where: { InventarioID: unicos(detalles.map((d) => d.InventarioID)) }, raw: true });
     const invPorId = new Map(inventario.map((i) => [String(i.InventarioID), i]));
-    const cruzaron = detalles
-        .map((d) => ({ d, inv: invPorId.get(String(d.InventarioID)) }))
-        .filter(({ d, inv }) => inv && inv.Stock <= stockMinimo && inv.Stock + d.Cantidad > stockMinimo); // solo si ACABA de cruzar el umbral
+    // La misma variante puede venir en varias líneas (p. ej. con diseños distintos): cuenta lo que descontó el pedido completo
+    const pedidas = new Map();
+    for (const d of detalles) pedidas.set(String(d.InventarioID), (pedidas.get(String(d.InventarioID)) || 0) + Number(d.Cantidad));
+    const cruzaron = [...pedidas]
+        .map(([id, cantidad]) => ({ cantidad, inv: invPorId.get(id) }))
+        .filter(({ cantidad, inv }) => inv && inv.Stock <= stockMinimo && inv.Stock + cantidad > stockMinimo); // solo si ACABA de cruzar el umbral
     if (!cruzaron.length) return [];
     const nombres = async (modelo, campo) => new Map((await modelo.findAll({ where: { [campo]: unicos(cruzaron.map(({ inv }) => inv[campo])) }, attributes: [campo, 'Nombre'], raw: true }))
         .map((f) => [String(f[campo]), f.Nombre]));
@@ -103,7 +107,7 @@ const pedidoEstado = seguro(async (ventaId, nota = null) => {
         await correo.enviar({ para: venta.usuario.Correo, asunto, html });
     }
     const extra = nota ? ` Nota: ${nota}` : '';
-    const fecha = venta.FechaEstimadaEntrega && [10, 13].includes(venta.EstadoID) ? ` Entrega estimada: ${new Date(venta.FechaEstimadaEntrega).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}.` : '';
+    const fecha = venta.FechaEstimadaEntrega && [10, 13].includes(venta.EstadoID) ? ` Entrega estimada: ${formatear(venta.FechaEstimadaEntrega, { day: 'numeric', month: 'long' })}.` : '';
     await avisos.paraUsuario(venta.DocumentoID, { tipo: 'pedido', enlace: '/miscompras', mensaje: `Tu pedido #${venta.VentaID} ahora está: ${nombre}.${fecha}${extra}` });
 });
 
