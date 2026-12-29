@@ -147,6 +147,8 @@ const limiteAuth = rateLimit({
 });
 // /api/mi-cuenta/suprimir pide la contraseña actual (403 si es incorrecta): también se frena por IP
 app.use(['/api/login', '/api/registro', '/api/recuperar-password', '/api/restablecer-password', '/api/mi-cuenta/suprimir'], limiteAuth);
+// Y por cuenta: frena a quien prueba contraseñas sobre un mismo correo cambiando de conexión
+app.use('/api/login', require('./middleware/limites').limiteLoginPorCuenta);
 
 // Estas dos rutas responden "bien" aunque se abuse de ellas (200 siempre / 400 por duplicado): se limitan TODAS las
 // peticiones por IP para frenar el envío masivo de correos de recuperación y la creación/enumeración masiva de cuentas.

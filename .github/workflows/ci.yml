@@ -15,6 +15,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Una contraseña o clave subida por error se detecta antes de mezclar la rama
+  secretos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (v4)
+      - run: node .github/scripts/buscar-secretos.js
+
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -119,6 +127,23 @@ jobs:
           echo "La API no arrancó:"; cat api.log; exit 1
       - run: node scripts/seed-demo-flujo.js
       - run: npm run test:integracion
+      # Herramientas para un incidente (docs/PLAN-INCIDENTES.md): se prueban contra la base real para que sirvan el día que hagan falta
+      - name: Respaldo cifrado y cierre de sesiones de emergencia
+        env:
+          RESPALDO_DIR: /tmp/respaldos
+          RESPALDO_CLAVE: clave-falsa-solo-para-ci-0123
+        run: |
+          npm run respaldo
+          carpeta=$(ls -d /tmp/respaldos/*)
+          if grep -rqa "admin@stamplab.com" "$carpeta"; then echo "El respaldo NO quedó cifrado"; exit 1; fi
+          npm run respaldo:abrir -- "$carpeta"
+          grep -q "admin@stamplab.com" "$carpeta-abierto/stamplab_ci.sql"
+          token=$(curl -sf -X POST "$API_URL/login" -H 'Content-Type: application/json' -d '{"Correo":"admin@stamplab.com","Contraseña":"Admin123*"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
+          estado() { curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$API_URL/resumen/pendientes"; }
+          test "$(estado)" = 200
+          npm run emergencia:cerrar-sesiones -- --confirmar
+          for i in $(seq 1 20); do [ "$(estado)" = 401 ] && echo "Sesión cerrada" && exit 0; sleep 2; done
+          echo "La sesión siguió abierta"; exit 1
 
       # ---- E2E: frontend compilado contra esta API, servido como en producción (serve + serve.json) ----
       - name: Compilar el frontend

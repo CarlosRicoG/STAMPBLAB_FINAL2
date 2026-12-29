@@ -253,6 +253,7 @@ exports.updateUsuario = async (req, res) => {
             }
             const claveOk = await bcrypt.compare(ContraseñaActual, usuario.Contraseña);
             if (!claveOk) {
+                if (res.locals) res.locals.claveActualIncorrecta = true; // lo cuenta middleware/limites.js
                 return res.status(400).json({ estado: false, mensaje: 'La contraseña actual no es correcta' });
             }
         }

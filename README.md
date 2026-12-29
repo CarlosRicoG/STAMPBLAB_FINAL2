@@ -51,7 +51,7 @@ Con docker compose `ADMIN_PASSWORD` es obligatoria (el stack no arranca sin ella
 - Máximo de intentos **fallidos** de login por IP cada 15 min: `AUTH_MAX_FALLOS` (por defecto 15) → respuesta 429.
 - El frontend adjunta el token automáticamente a todas las llamadas (`src/utils/authInterceptors.js`) y cierra la sesión si vence.
 - Cabeceras de seguridad con `helmet`. Los `console.log` de depuración se silencian con `NODE_ENV=production`.
-- **NODE_ENV en docker:** `docker-compose.yml` arranca en `development` por defecto para que `cp .env.example .env` funcione tal cual. En un servidor real define `NODE_ENV=production` en `.env`: la API exigirá un `JWT_SECRET` propio (no `cambiar`), `CORS_ORIGIN`, y el seed una `ADMIN_PASSWORD` distinta de la de ejemplo; en `development` se muestran detalles de error y el enlace de recuperación en consola.
+- **NODE_ENV en docker:** `docker-compose.yml` arranca en `development` por defecto para que `cp .env.example .env` funcione tal cual. En un servidor real define `NODE_ENV=production` en `.env`: la API exigirá un `JWT_SECRET` propio (no `cambiar`) de al menos 32 caracteres, `CORS_ORIGIN`, y el seed una `ADMIN_PASSWORD` distinta de la de ejemplo; en `development` se muestran detalles de error y el enlace de recuperación en consola.
 - **CORS:** `CORS_ORIGIN` (orígenes del frontend separados por coma) es **obligatorio en producción**: con `NODE_ENV=production` y sin él la API no arranca. Fuera de producción, sin definirlo, se aceptan los de desarrollo (`http://localhost:5173`, `http://127.0.0.1:5173` y el despliegue de Vercel).
 - **Salud:** `GET /api/salud` responde `200 { "estado": "ok" }` si la base de datos responde y `503 { "estado": "error" }` si no (o si tarda más de 3 s); nunca da detalles internos y no aparece en el registro de peticiones. Lo usa el healthcheck de docker-compose y sirve para un balanceador o monitor.
 
@@ -85,7 +85,8 @@ Son 8 scripts E2E (los de la tabla). Para dejar la BD en el estado que esperan l
 - **Comprobante PDF:** `GET /api/ventas/:id/factura` (cliente dueño o administrador); botón *Descargar comprobante* en Mis compras y en el detalle del pedido. No es factura electrónica DIAN.
 - **Pedidos entregados:** el administrador no puede eliminar pedidos pagados, en producción o entregados (son historial); solo cancelarlos.
 - **Indicadores:** cuentan pedidos (no líneas) del año en curso y usan la hora de Colombia (`ZONA_HORARIA`, por defecto `-05:00`).
-- **Respaldo:** `cd backend && npm run respaldo` copia `uploads/` y exporta la base si `mysqldump` está instalado (carpeta `RESPALDO_DIR`).
+- **Respaldo:** `cd backend && npm run respaldo` copia `uploads/` y exporta la base si `mysqldump` está instalado (carpeta `RESPALDO_DIR`). Con `RESPALDO_CLAVE` (16+ caracteres) queda cifrado; se abre con `npm run respaldo:abrir -- <carpeta>`. Si la base no se copió, el comando falla.
+- **Si hay un ataque o robo de información:** seguir `docs/PLAN-INCIDENTES.md`.
 - `seed-demo` queda bloqueado con `NODE_ENV=production` (crea cuentas con claves conocidas).
 
 ## Flujo cliente ⇄ administrador
@@ -111,6 +112,8 @@ Todo movimiento de stock por ventas/cotizaciones pasa por `backend/services/inve
 - Los IDs de `estados` estan centralizados en `backend/config/estados.js` (y `frontend/src/config/estados.js`); `seed-base.js` los carga desde ahi.
 - El panel `/dashboard` solo abre con rol Administrador.
 - `JWT_SECRET` y `MAIL_USER`/`MAIL_PASS` van en variables de entorno (nunca en el codigo).
+- El CI corre `node .github/scripts/buscar-secretos.js`: si una clave real queda en un archivo versionado, la rama falla.
+- Límites opcionales por cuenta (cada 15 min): `LOGIN_MAX_FALLOS_CUENTA` (por defecto, el triple de `AUTH_MAX_FALLOS`) y `CLAVE_ACTUAL_MAX_FALLOS` (10).
 
 ## Documentación
 - `docs/PRD.md`: qué hace el sistema y sus reglas de negocio.

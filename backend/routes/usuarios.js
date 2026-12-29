@@ -5,6 +5,7 @@ const usuarioController = require('../controllers/usuarioController');
 const verificarToken = require('../middleware/authMiddleware');
 const { admin, esAdmin, propioOAdmin } = require('../middleware/authMiddleware');
 const { validar, esquemas } = require('../middleware/validar');
+const { limiteClaveActual } = require('../middleware/limites');
 
 // Un cliente no puede cambiarse el rol ni el documento al editar su perfil.
 const sinCambiarRol = function sinCambiarRol(req, res, next) {
@@ -43,7 +44,7 @@ router.get('/:id', verificarToken, propioOAdmin('id'), usuarioController.getUsua
 router.post('/', admin, validar(esquemas.usuarioCreacion), usuarioController.createUsuario);
 
 // PUT /api/usuarios/:id - Actualizar un usuario
-router.put('/:id', verificarToken, propioOAdmin('id'), sinCambiarRol, validar(esquemas.usuarioEdicion), usuarioController.updateUsuario);
+router.put('/:id', verificarToken, propioOAdmin('id'), limiteClaveActual, sinCambiarRol, validar(esquemas.usuarioEdicion), usuarioController.updateUsuario);
 
 // DELETE /api/usuarios/:id - Eliminar un usuario
 router.delete('/:id', admin, usuarioController.deleteUsuario);

@@ -9,6 +9,8 @@
     "test:cov": "jest --testEnvironment=node --coverage",
     "db:setup": "sequelize-cli db:migrate && node scripts/seed-base.js",
     "respaldo": "node scripts/respaldo.js",
+    "respaldo:abrir": "node scripts/abrir-respaldo.js",
+    "emergencia:cerrar-sesiones": "node scripts/cerrar-sesiones.js",
     "db:demo": "node scripts/seed-demo.js",
     "db:reset": "node sync.js --confirmar && node scripts/seed-base.js && node scripts/seed-demo.js",
     "db:migrate": "sequelize-cli db:migrate",

@@ -60,6 +60,8 @@ const cotizacionDelCliente = async (req, res, next) => {
     } catch (e) { next(e); }
 };
 const multer = require('multer');
+const crypto = require('crypto');
+const { esArchivoImagen } = require('../utils/imagenes');
 const path = require('path');
 const fs = require('fs');
 
@@ -71,7 +73,7 @@ const storage = multer.diskStorage({
         cb(null, dir);
     },
     filename: (req, file, cb) => {
-        const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const unique = Date.now() + '-' + crypto.randomBytes(12).toString('hex');
         cb(null, unique + path.extname(file.originalname));
     }
 });
@@ -108,8 +110,14 @@ const crearLimiteDisenos = () => rateLimit({
 const limiteDisenos = crearLimiteDisenos();
 
 // ── Subir imagen de diseño ──
-router.post('/upload-diseno', verificarToken, limiteDisenos, subirImagen, (req, res) => {
+router.post('/upload-diseno', verificarToken, limiteDisenos, subirImagen, async (req, res) => {
     if (!req.file) return res.status(400).json({ message: 'No se recibió imagen' });
+    // La extensión y el tipo los declara quien sube: se comprueba el contenido real y, si no es una imagen, se borra
+    if (!(await esArchivoImagen(req.file.path).catch(() => false))) {
+        await fs.promises.unlink(req.file.path).catch(() => {});
+        const mensaje = 'El archivo no es una imagen válida. Sube una imagen JPG, PNG, GIF o WEBP.';
+        return res.status(400).json({ message: mensaje, mensaje });
+    }
     res.json({ filename: req.file.filename });
 });
 

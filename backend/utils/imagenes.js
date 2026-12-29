@@ -26,6 +26,15 @@ function esImagenReal(buffer, tipo) {
     if (t === 'image/webp') return buffer.subarray(0, 4).toString('latin1') === 'RIFF' && buffer.subarray(8, 12).toString('latin1') === 'WEBP';
     return false;
 }
+/** ¿El archivo del disco es una imagen de verdad? Basta que sea alguno de los formatos permitidos (hay .jpg que por dentro son PNG). */
+async function esArchivoImagen(ruta) {
+    const archivo = await fs.promises.open(ruta, 'r');
+    try {
+        const inicio = Buffer.alloc(12);
+        const { bytesRead } = await archivo.read(inicio, 0, 12, 0);
+        return bytesRead === 12 && ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].some((t) => esImagenReal(inicio, t));
+    } finally { await archivo.close(); }
+}
 const errorImagen = (mensaje) => { const err = new Error(mensaje); err.status = 400; return err; };
 
 const urlBase = () =>
@@ -76,4 +85,4 @@ function borrarSiEsLocal(valor) {
     fs.promises.unlink(archivo).catch(() => { /* ya no existía */ });
 }
 
-module.exports = { aUrlPublica, normalizar, borrarSiEsLocal, esImagenReal, RAIZ };
+module.exports = { aUrlPublica, normalizar, borrarSiEsLocal, esImagenReal, esArchivoImagen, RAIZ };
