@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   FaCheck, FaDollarSign, FaImage, FaExchangeAlt, FaBan, FaFilePdf, FaBoxOpen, FaUser, FaTshirt, FaMagic,
   FaEnvelope, FaPhone, FaIdCard, FaTimes, FaSave, FaPalette, FaRulerHorizontal, FaLayerGroup, FaWhatsapp, FaTags,
@@ -13,6 +13,7 @@ import { formatPrecio } from "../../utils/formato";
 import { swalEncima } from "../../utils/alertas";
 import { estadoDe, urlDiseno, infoDetalle, precioUnitarioDetalle, sinCosto, validarCosto } from "./cotizacionUtils";
 import { Badge, ImagenModal } from "./componentes";
+import useEscape from "../../hooks/useEscape";
 
 /* ── Línea de tiempo del estado ── */
 const Timeline = ({ estado }) => {
@@ -101,11 +102,8 @@ const DetalleCotizacion = ({ cotizacion, onClose, onRecargar, onAprobar, onConve
   const [imagenModal, setImagenModal] = useState(null);
   const [descargando, setDescargando] = useState(false);
 
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape" && !imagenModal) onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [imagenModal, onClose]);
+  // ImagenModal se apila encima: Escape cierra primero la imagen y luego este detalle
+  useEscape(onClose);
 
   const { nombre: estadoNombre, type: estadoType } = estadoDe(cotizacion);
   const puedeEditarCostos = estadoNombre === "Pendiente";

@@ -51,6 +51,20 @@ describe("Clientes (panel)", () => {
         await waitFor(() => expect(getUsuarios).toHaveBeenCalledTimes(3));
     });
 
+    test("una respuesta vieja que llega tarde no reemplaza a la más reciente", async () => {
+        const buena = await getUsuarios();
+        getUsuarios.mockClear();
+        let soltarVieja;
+        getUsuarios.mockImplementationOnce(() => new Promise((ok) => { soltarVieja = ok; })); // carga inicial, lenta
+        getUsuarios.mockResolvedValue(buena);
+        render(<Clientes />);
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "lau" } });
+        await screen.findByText("Laura Gómez");
+        soltarVieja({ datos: [], total: 0, totalPaginas: 1 });
+        await new Promise((r) => setTimeout(r, 50));
+        expect(screen.getByText("Laura Gómez")).toBeTruthy();
+    });
+
     test("Escape cierra el detalle del cliente", async () => {
         render(<Clientes />);
         await screen.findByText("Laura Gómez");

@@ -200,20 +200,24 @@ const Clientes = () => {
     }, [search]);
 
     /* ── Función principal de carga ── */
+    const reqId = useRef(0);
     const loadClientes = async (page, limit, busqueda) => {
+        const id = ++reqId.current;
         try {
             setLoading(true);
             setError(null);
             const data = await getUsuarios({ page, limit, search: busqueda, rolID: 2 });
+            if (id !== reqId.current) return; // respuesta vieja: ya se pidió otra
             // El backend ahora devuelve { datos, total, pagina, totalPaginas, limit }
             setClientes(data.datos || []);
             setTotalItems(data.total || 0);
             setTotalPaginas(data.totalPaginas || 1);
         } catch (err) {
+            if (id !== reqId.current) return;
             console.error("Error al cargar clientes:", err);
             setError("Error de conexión al servidor");
         } finally {
-            setLoading(false);
+            if (id === reqId.current) setLoading(false);
         }
     };
 
