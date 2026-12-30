@@ -17,19 +17,6 @@ export const getProveedores = async () => {
     }
 };
 
-// Obtener un proveedor por NIT
-export const getProveedorByNit = async (nit) => {
-    try {
-        const response = await axios.get(`${API_URL}/${nit}`);
-        return response.data;
-    } catch (error) {
-        console.error("Error al obtener proveedor:", error);
-        throw new Error(
-            error.response?.data?.message || "Error al obtener el proveedor"
-        );
-    }
-};
-
 // Crear un nuevo proveedor
 export const createProveedor = async (proveedor) => {
     try {

@@ -132,15 +132,6 @@ Recorrido completo (pruebas, integración, E2E y lectura de código de los flujo
 - ✅ Bandeja "Hoy": 702 KB → 2.7 KB, totales reales y mismo conteo que el menú. Indicadores por pedidos, año en curso y hora de Colombia.
 Sigue pendiente: A18 (clave de admin por defecto en el compose), contraentrega (decisión de negocio), un solo administrador (los permisos no se aplican en el backend), comprobantes en base64 dentro de la base, paginar compras/insumos/proveedores, y la cobertura unitaria del backend (≈35 %; la integración cubre el resto pero no se mide).
 
-## Puntos críticos del 2026-12-30 (✅ rama `siete-puntos-criticos`)
-
-- La cuenta del administrador exige la contraseña actual para cambiar su propio correo o clave.
-- Tope de pedidos pendientes por cliente (`MAX_PEDIDOS_PENDIENTES`), a prueba de compras simultáneas.
-- `ventas.ComprobanteHash`: aviso de comprobante repetido y 409 al aprobar uno distinto al revisado. Solo detecta el mismo archivo exacto: otra captura del mismo pago no se reconoce.
-- `ventas.ClavePedido`: reintentar una compra del carrito no duplica el pedido. Pendiente: el cotizador (`/cotizaciones/inteligente`) no la envía.
-- Insumos: `StockAnterior`, igual que en las variantes.
-- Copia de seguridad diaria (`services/respaldoAutomatico.js`).
-
 ## 9. Auditoría del 2026-11-25 (rama `ola-a-dinero-sesion`)
 
 Revisión de backend, frontend, infraestructura y CI. Solo hallazgos que no estaban registrados arriba. Estado al 2026-11-26.
@@ -182,3 +173,12 @@ Limitación: el 409 compara `FechaTransferencia`, que envía el cliente; quien l
 - **Ola C, Ley 1581 (⏳ ❓):** aviso de privacidad y autorización en el registro; exportar y suprimir datos del titular. Requiere el texto legal del negocio.
 - **Ola D, rendimiento (✅, ver arriba). Lista original:** el service worker precarga ≈3,4 MB de JS del admin; `DashboardLayout` no es diferido; JS de Bootstrap sin uso; Font Awesome por CDN; Google Fonts importado ≈20 veces; base64 del comprobante leído y devuelto sin necesidad; listados de cotizaciones con 5 `include` anidados; N+1 en ventas, cotizaciones y notificaciones; roles con todos sus usuarios; lectura de usuarios cada 30 s.
 - **Ola E, mantenibilidad (= Ola 4):** partir `Productos.jsx`, `CotizacionesL.jsx`, `FormularioCotizacion.jsx`, `CompraForm.jsx`, `ModalDetalleVenta.jsx` y `Cotizaciones.jsx`; extraer `formatPrecio`, `swalTop` y la subida de diseños; ≈1800 colores hex fuera de `tokens.js`; modales de la tienda sin accesibilidad; panel admin no adaptable a móvil; comprobante PDF mostrado con `<img>`; respuesta vieja de variantes en `CotizacionesL.jsx`; migración base con `sequelize.sync()`; umbral de cobertura.
+
+## 10. Puntos críticos del 2026-12-30 (✅ PR #22)
+
+- La cuenta del administrador exige la contraseña actual para cambiar su propio correo o clave.
+- Tope de pedidos pendientes por cliente (`MAX_PEDIDOS_PENDIENTES`), a prueba de compras simultáneas.
+- `ventas.ComprobanteHash`: aviso de comprobante repetido y 409 al aprobar uno distinto al revisado. Solo detecta el mismo archivo exacto: otra captura del mismo pago no se reconoce.
+- `ventas.ClavePedido`: reintentar una compra del carrito no duplica el pedido. Pendiente: el cotizador (`/cotizaciones/inteligente`) no la envía.
+- Insumos: `StockAnterior`, igual que en las variantes.
+- Copia de seguridad diaria (`services/respaldoAutomatico.js`).

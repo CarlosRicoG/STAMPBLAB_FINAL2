@@ -4,17 +4,6 @@ import API_BASE from "../../config/api";
 const API_URL = `${API_BASE}/api/inventarioproducto`;
 
 
-// Obtener todas las variantes (inventario completo)
-export const getAllVariantes = async () => {
-  try {
-    const res = await axios.get(API_URL);
-    return res.data;
-  } catch (error) {
-    console.error("Error al obtener todas las variantes:", error);
-    throw error;
-  }
-};
-
 // Obtener variantes de un producto específico
 export const getVariantesByProducto = async (productoId) => {
   try {
@@ -22,17 +11,6 @@ export const getVariantesByProducto = async (productoId) => {
     return res.data;
   } catch (error) {
     console.error("Error al obtener variantes del producto:", error);
-    throw error;
-  }
-};
-
-// Obtener una variante por ID
-export const getVarianteById = async (id) => {
-  try {
-    const res = await axios.get(`${API_URL}/${id}`);
-    return res.data;
-  } catch (error) {
-    console.error("Error al obtener variante:", error);
     throw error;
   }
 };

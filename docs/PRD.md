@@ -108,12 +108,12 @@ Hoy el backend distingue solo administrador y no administrador. El CRUD de roles
 
 Estas decisiones cambian el comportamiento del sistema y no las tomó el código por su cuenta:
 
-1. **Cancelar un pedido ya pagado:** hoy no devuelve stock ni registra reembolso. ¿Debe devolver el stock? ¿Se maneja reembolso?
-2. **Pedidos sin pago que no son por transferencia** (contraentrega o creados desde una cotización): hoy nunca vencen y mantienen stock reservado. ¿Se fija un plazo o un límite de pedidos pendientes por cliente?
+1. **Cancelar un pedido ya pagado (resuelto):** antes de producción devuelve el stock; desde producción, no. Queda un reembolso pendiente que el administrador marca como realizado.
+2. **Pedidos sin pago:** los que nacen de una cotización vencen con `PLAZO_PAGO_HORAS` y cada cliente tiene un tope de pendientes (`MAX_PEDIDOS_PENDIENTES`). Los de contraentrega no vencen: ¿se fija un plazo?
 4. **Roles personalizados (RF-30):** ¿se necesitan empleados con permisos parciales? Hoy solo existe un administrador único.
 5. **IVA, descuentos e impuestos:** hoy no existen. ¿Se necesitan en el total?
 6. **Pagos parciales o anticipos** en pedidos por encargo.
-7. **Cambio de contraseña o correo:** ¿pedir la contraseña actual antes de cambiarlos?
+7. **Cambio de contraseña o correo (resuelto):** se pide la contraseña actual, también al administrador para su propia cuenta.
 
 ## 8. Alcance de la versión actual y riesgos
 

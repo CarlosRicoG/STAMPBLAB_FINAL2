@@ -5,7 +5,7 @@ Versión 1.0 · 2026-10-28. Complementa al `PRD.md` (qué se construye) con el c
 ## 1. Arquitectura
 
 ```
-Navegador (React 19 + Vite + Tailwind, PWA)
+Navegador (React 19 + Vite + Bootstrap, PWA)
         │  HTTPS, JSON, Bearer JWT
         ▼
 API Node.js 22 + Express 5  ──►  MySQL 8 (Sequelize 6)
@@ -131,7 +131,7 @@ Docker: MySQL 8 con healthcheck; el backend ejecuta migraciones y `seed-base.js`
 
 | Nivel | Herramienta | Qué cubre |
 |---|---|---|
-| Unitarias backend | Jest, sin BD (216 pruebas, 21 suites) | Controladores con modelos simulados, `services/inventario`, `middleware/cotizacionEditable`, configuración de seguridad, saneamiento |
+| Unitarias backend | Jest, sin BD | Controladores con modelos simulados, `services/inventario`, `middleware/cotizacionEditable`, configuración de seguridad, saneamiento |
 | Integración | `backend/tests-integracion` (con API y BD demo) | Seguridad, validaciones, stock, cancelaciones, sesiones, correos, concurrencia |
 | Unitarias frontend | Vitest | Interceptores, rutas protegidas, estados, utilidades |
 | E2E | `e2e/` (navegador) | Recorrido cliente → administrador, móvil y accesibilidad, interfaz hostil |
@@ -153,6 +153,6 @@ Docker: MySQL 8 con healthcheck; el backend ejecuta migraciones y `seed-base.js`
 | `/api/cotizaciones/imagen/:filename` | Se mantiene público porque el panel muestra la imagen con `<img src>` (sin cabecera de token), igual que `/uploads/disenos`, que también es público. El nombre se sanea y se limita a `uploads/disenos`. Los nombres no son secretos fuertes: tratarlos como "público por enlace". |
 | Revocación al borrar un usuario | Se sube la versión de sesión antes de borrar. Otras instancias del servidor solo lo ven mientras exista la fila; en ese caso el token vence por tiempo (máximo 2 h). |
 | Roles y permisos | Solo se aplica `RolID = 1`. Los permisos del CRUD de roles no se evalúan en el servidor. |
-| Cancelación de pedido pagado | No repone stock (a la espera de la decisión de negocio 1 del PRD). |
+| Cancelación de pedido pagado | Repone stock si aún no entró a producción y deja `ReembolsoPendiente`. |
 | Respuestas de error | Algunos `catch` locales devuelven `error.message` del ORM; con `NODE_ENV=production` el normalizador de `server.js` lo elimina de toda respuesta 5xx. |
-| Migraciones | La baseline crea tablas con `sync()`: en bases antiguas puede faltar alguna columna nueva (`Insumo.PrecioTela`, `Talla.Precio`). La migración `20261017` es idempotente (no toca las claves foráneas si el tipo ya es BIGINT), así que funciona en MySQL y en MariaDB. |
+| Migraciones | La baseline es DDL congelado y no depende de los modelos; `scripts/comprobar-esquema.js` vigila que ambos coincidan. |

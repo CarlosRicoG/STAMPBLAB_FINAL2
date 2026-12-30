@@ -1,12 +1,31 @@
-# React + Vite
+# Frontend de STAMPLAB
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite 7 + Bootstrap. La puesta en marcha está en el `README.md` de la raíz.
 
-Currently, two official plugins are available:
+| Comando | Para qué |
+|---|---|
+| `npm run dev` | Desarrollo en http://localhost:5173 |
+| `npm test` | Pruebas (vitest) |
+| `npm run lint` | Revisión del código |
+| `npm run build` | Compila a `dist/` (antes genera `robots.txt` y `sitemap.xml`) |
+| `npm run preview -- --port 5173` | Sirve lo compilado; necesario para probar la PWA |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Dónde va cada cosa
+| Carpeta en `src/` | Contenido |
+|---|---|
+| `pages/` | Pantallas del panel; `formularios_dash/` tiene sus formularios |
+| `components/landing/` | Tienda y cuenta del cliente; `catalogo/` tiene catálogo, carrito y pago |
+| `components/dashboard/` | Menú y barra del panel |
+| `components/auth/` | Login, registro y recuperar contraseña |
+| `components/ui/` | Piezas compartidas |
+| `Services/` | Llamadas a la API, una carpeta por módulo |
+| `config/` | URL de la API, colores, estados, SEO y política de privacidad |
+| `hooks/`, `utils/` | Lógica compartida |
+| `routes/` | Rutas y protección por rol |
 
-## Expanding the ESLint configuration
+Las pruebas van junto al archivo que prueban (`Algo.test.jsx`).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Reglas
+- URL de la API: siempre desde `src/config/api.js`.
+- Colores: desde `src/config/tokens.js`.
+- Estados de pedidos y cotizaciones: desde `src/config/estados.js`, nunca el número suelto.

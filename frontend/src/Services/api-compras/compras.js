@@ -23,23 +23,6 @@ export const getCompras = async () => {
     }
 };
 
-// Obtener una compra por ID
-export const getCompraById = async (id) => {
-    try {
-        const response = await axios.get(`${API_URL}/${id}`);
-        return response.data;
-    } catch (error) {
-        console.error("Error al obtener compra:", error);
-        console.error("Respuesta del servidor:", error.response?.data);
-
-        const errorMessage = error.response?.data?.message ||
-            error.response?.data?.mensaje ||
-            error.message ||
-            "Error al obtener la compra";
-        throw new Error(errorMessage);
-    }
-};
-
 // Crear una nueva compra
 export const createCompra = async (compra) => {
     try {

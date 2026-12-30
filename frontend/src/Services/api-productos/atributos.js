@@ -69,27 +69,3 @@ export const getTelas = async () => {
     throw error;
   }
 };
-
-// Obtener insumos que NO son telas
-export const getInsumosNoTelas = async () => {
-  try {
-    const res = await axios.get(`${API_URL}/insumos`);
-    let insumos = res.data.datos || res.data;
-    
-    if (!Array.isArray(insumos)) {
-      insumos = [];
-    }
-
-    const noTelas = insumos.filter(insumo => {
-      if (!insumo || !insumo.Tipo) return true; // Si no tiene tipo, incluirlo
-      
-      const tipo = insumo.Tipo.toString().toLowerCase().trim();
-      return tipo !== 'tela' && tipo !== 'telas';
-    });
-
-    return noTelas;
-  } catch (error) {
-    console.error("Error al obtener insumos no telas:", error);
-    throw error;
-  }
-};

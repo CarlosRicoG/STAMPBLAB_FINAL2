@@ -17,19 +17,6 @@ export const getInsumos = async () => {
     }
 };
 
-// Obtener un insumo por ID
-export const getInsumoById = async (id) => {
-    try {
-        const response = await axios.get(`${API_URL}/${id}`);
-        return response.data;
-    } catch (error) {
-        console.error("Error al obtener insumo:", error);
-        throw new Error(
-            error.response?.data?.message || error.response?.data?.mensaje || "Error al obtener el insumo"
-        );
-    }
-};
-
 // Crear un nuevo insumo
 export const createInsumo = async (insumo) => {
     try {

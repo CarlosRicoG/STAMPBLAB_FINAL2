@@ -17,17 +17,6 @@ export const getCotizaciones = async (params = {}) => {
 };
 
 
-// Obtener cotizaciones de un usuario
-export const getCotizacionesByUsuario = async (documentoID) => {
-    try {
-        const response = await axios.get(`${API_URL}/usuario/${documentoID}`);
-        return response.data;
-    } catch (error) {
-        console.error("Error al obtener cotizaciones:", error);
-        throw error;
-    }
-};
-
 // Obtener detalle de cotización (admin)
 export const getCotizacionById = async (cotizacionID) => {
     try {
@@ -62,4 +51,3 @@ export const cancelarCotizacion = async (cotizacionID) => {
         throw error;
     }
 };
-

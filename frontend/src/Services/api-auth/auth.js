@@ -38,11 +38,6 @@ export function isAuthenticated() {
     return !tokenVencido(token);
 }
 
-// Obtener el token almacenado
-export function getToken() {
-    return localStorage.getItem("token");
-}
-
 // Cerrar sesión: avisa al servidor (para que el token deje de valer de verdad) y limpia el navegador
 export async function cerrarSesion() {
     try {
