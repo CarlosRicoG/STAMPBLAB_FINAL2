@@ -98,6 +98,8 @@ jobs:
       AUTH_MAX_FALLOS: "5000"
       RECUPERAR_MAX_HORA: "5000"
       REGISTRO_MAX_HORA: "5000"
+      # Las pruebas dejan muchos pedidos pendientes del mismo cliente; el tope se prueba aparte en puntos-criticos.js
+      MAX_PEDIDOS_PENDIENTES: "0"
       API_URL: http://127.0.0.1:3000/api
       # Origen del frontend servido para las E2E (la API rechaza por CORS cualquier otro)
       CORS_ORIGIN: http://127.0.0.1:5173,http://localhost:5173
@@ -127,6 +129,22 @@ jobs:
           echo "La API no arrancó:"; cat api.log; exit 1
       - run: node scripts/seed-demo-flujo.js
       - run: npm run test:integracion
+      # Deshace y rehace la última migración con pedidos ya guardados: la huella que calcula MySQL debe ser la misma que la de la API
+      - name: Migración de la huella del comprobante sobre datos existentes
+        run: |
+          npx sequelize-cli db:migrate:undo --name 20261230000000-ventas-clave-y-huella.js
+          npm run db:migrate
+          node scripts/comprobar-esquema.js
+          node -e "
+            const { Venta, sequelize } = require('./models');
+            const { huellaComprobante } = require('./utils/comprobante');
+            Venta.findAll({ raw: true }).then((filas) => {
+              const con = filas.filter((v) => v.ComprobanteTransferencia);
+              const mal = con.filter((v) => v.ComprobanteHash !== huellaComprobante(v.ComprobanteTransferencia));
+              console.log(con.length + ' comprobantes, ' + mal.length + ' con huella distinta');
+              process.exitCode = con.length && !mal.length ? 0 : 1;
+            }).finally(() => sequelize.close());
+          "
       # Herramientas para un incidente (docs/PLAN-INCIDENTES.md): se prueban contra la base real para que sirvan el día que hagan falta
       - name: Respaldo cifrado y cierre de sesiones de emergencia
         env:

@@ -114,6 +114,8 @@ const esquemas = {
         nombreReceptor: Joi.string().trim().max(100).allow('', null).label('El nombre de quien recibe'),
         telefonoEntrega: Joi.string().trim().max(20).allow('', null).label('El teléfono de entrega'),
         direccionEntrega: Joi.string().trim().max(255).allow('', null).label('La dirección de entrega'),
+        // La genera el navegador en cada compra: repetirla devuelve el pedido ya creado
+        clavePedido: Joi.string().pattern(/^[\w-]{8,64}$/).allow('', null).label('La clave del pedido'),
         detalles: Joi.array().min(1).max(200).items(Joi.object({
             ProductoID: entero('El producto').required(),
             ColorID: Joi.number().integer().positive().allow(null),

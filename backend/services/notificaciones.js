@@ -37,6 +37,20 @@ const tieneComprobante = (venta) => Boolean(typeof venta?.get === 'function' ? v
 const cargarCotizacion = (id) => db.Cotizacion.findByPk(id, { include: [{ model: db.Usuario, as: 'usuario' }, { model: db.Estado, as: 'estado' }] });
 const nombreCliente = (u) => u?.Nombre || 'Un cliente';
 
+/** Avisa al equipo si el comprobante de este pedido es exactamente el mismo archivo que el de otro. No bloquea al cliente. */
+async function avisarComprobanteRepetido(venta) {
+    if (!venta?.ComprobanteHash) return;
+    const otros = await db.Venta.findAll({
+        where: { ComprobanteHash: venta.ComprobanteHash, VentaID: { [db.Sequelize.Op.ne]: venta.VentaID } },
+        attributes: ['VentaID'], order: [['VentaID', 'DESC']], limit: 5, raw: true,
+    });
+    if (!otros.length) return;
+    await avisos.paraAdmins({
+        tipo: 'pago', enlace: '/dashboard/ventas-pendientes',
+        mensaje: `Atención: el comprobante del pedido #${venta.VentaID} es el mismo archivo que el de ${otros.map((v) => '#' + v.VentaID).join(', ')}. Verifica que el pago haya llegado antes de aprobarlo.`,
+    });
+}
+
 /** Variantes que quedaron en o por debajo del mínimo tras reservar el pedido (solo las que acaban de cruzar el umbral). */
 async function variantesBajas(ventaId) {
     const { stockMinimo } = configuracion.leer();
@@ -92,6 +106,7 @@ const pedidoRecibido = seguro(async (ventaId) => {
     await correoAAdmins(m);
     if (venta.MetodoPago === 'transferencia' && tieneComprobante(venta)) {
         await avisos.paraAdmins({ tipo: 'pago', mensaje: `Hay un comprobante por revisar en el pedido #${venta.VentaID} de ${nombreCliente(cliente)}.`, enlace: '/dashboard/ventas-pendientes' });
+        await avisarComprobanteRepetido(venta);
     }
 
     const bajas = await variantesBajas(ventaId);
@@ -141,6 +156,7 @@ const comprobanteSubido = seguro(async (ventaId) => {
         asunto: `Comprobante por revisar: pedido #${venta.VentaID}`, titulo: `Comprobante del pedido #${venta.VentaID}`,
         filas: [['Cliente', nombreCliente(venta.usuario)], ['Total', cop(venta.Total)]], ruta: '/ventas-pendientes', boton: 'Revisar comprobante',
     }));
+    await avisarComprobanteRepetido(venta);
 });
 
 /** El administrador rechazó el comprobante: se avisa al cliente con el motivo. */

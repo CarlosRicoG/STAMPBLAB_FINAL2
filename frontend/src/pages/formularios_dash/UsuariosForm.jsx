@@ -217,6 +217,13 @@ textarea.cf-p-input { resize: vertical; min-height: 96px; line-height: 1.5; }
 `;
 
 
+const esMiCuenta = (documento) => {
+  try {
+    const u = JSON.parse(localStorage.getItem("usuario") || "{}");
+    return String(u.DocumentoID || u.documentoID || "") === String(documento);
+  } catch { return false; }
+};
+
 const UsuariosForm = ({ onClose, onSave, usuario = null }) => {
   const [formData, setFormData] = useState({
     DocumentoID: "",
@@ -233,6 +240,10 @@ const UsuariosForm = ({ onClose, onSave, usuario = null }) => {
   const [loadingRoles, setLoadingRoles] = useState(true);
   const [errors, setErrors] = useState({});
   const [verClave, setVerClave] = useState(false);
+  const [claveActual, setClaveActual] = useState("");
+  // Quien edita SU propia cuenta confirma la contraseña actual para cambiar correo o contraseña (lo comprueba el servidor)
+  const pideClaveActual = Boolean(usuario) && esMiCuenta(usuario.DocumentoID)
+    && (Boolean(formData.Contraseña.trim()) || String(formData.Correo).trim() !== (usuario.Correo || ""));
 
   useEffect(() => { loadRoles(); }, []);
 
@@ -342,6 +353,7 @@ const UsuariosForm = ({ onClose, onSave, usuario = null }) => {
       Contraseña: validarContraseña(formData.Contraseña, !!usuario),
       RolID: validarRol(formData.RolID),
     };
+    if (pideClaveActual && !claveActual) newErrors.ContraseñaActual = "Escribe tu contraseña actual para cambiar el correo o la contraseña";
     const filteredErrors = {};
     Object.keys(newErrors).forEach(key => { if (newErrors[key]) filteredErrors[key] = newErrors[key]; });
     return filteredErrors;
@@ -367,6 +379,8 @@ const UsuariosForm = ({ onClose, onSave, usuario = null }) => {
       };
       if (usuario) { if (formData.Contraseña && formData.Contraseña.trim()) dataToSend.Contraseña = String(formData.Contraseña).trim(); }
       else dataToSend.Contraseña = String(formData.Contraseña).trim();
+
+      if (pideClaveActual) dataToSend.ContraseñaActual = claveActual;
 
       let result;
       if (usuario) result = await updateUsuario(usuario.DocumentoID, dataToSend);
@@ -539,6 +553,25 @@ const UsuariosForm = ({ onClose, onSave, usuario = null }) => {
                   {Err("Contraseña")}
                   <p className="cf-p-hint"><span>8 a 100 caracteres, con letras y números</span></p>
                 </div>
+
+                {pideClaveActual && (
+                  <div className="cf-p-field">
+                    <label className="cf-p-label" htmlFor="cf-p-usr-clave-actual">Contraseña actual</label>
+                    <input
+                      id="cf-p-usr-clave-actual"
+                      type="password"
+                      autoComplete="current-password"
+                      className={`cf-p-input${errors.ContraseñaActual ? " cf-p-bad" : ""}`}
+                      value={claveActual}
+                      onChange={e => { setClaveActual(e.target.value); setErrors(prev => ({ ...prev, ContraseñaActual: "" })); }}
+                      disabled={loading}
+                      required
+                      aria-invalid={!!errors.ContraseñaActual}
+                      aria-describedby={desc("ContraseñaActual")}
+                    />
+                    {Err("ContraseñaActual")}
+                  </div>
+                )}
 
                 <div className="cf-p-field">
                   <label className="cf-p-label" htmlFor="cf-p-usr-rol">Rol</label>

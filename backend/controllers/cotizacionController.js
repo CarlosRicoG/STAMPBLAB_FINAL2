@@ -7,6 +7,7 @@ const notificaciones = require('../services/notificaciones');
 const { ESTADO_COTIZACION, ESTADO_VENTA } = require('../config/estados');
 const inventario = require('../services/inventario');
 const historial = require('../services/historial');
+const limitePedidos = require('../services/limitePedidos');
 const { esAdmin } = require('../middleware/authMiddleware');
 const { ErrorNegocio } = inventario;
 const { Op } = require('sequelize');
@@ -133,6 +134,7 @@ async function crearVentaDirecta(req, res, { DocumentoID, FechaCotizacion, detal
     const tx = await sequelize.transaction();
     try {
         await inventario.reservar(lineas, tx);
+        if (req.usuario && !esAdmin(req)) await limitePedidos.comprobar(DocumentoID, tx);
         const nuevaVenta = await Venta.create({
             DocumentoID, FechaVenta: FechaCotizacion || new Date(),
             Subtotal: subtotal, Total: subtotal, EstadoID: ESTADO_VENTA.PENDIENTE,

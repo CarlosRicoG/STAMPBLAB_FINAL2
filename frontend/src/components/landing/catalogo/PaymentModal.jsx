@@ -5,6 +5,7 @@ import { C } from "../../../config/tokens";
 import { textoCostoEnvio, num } from "../../../utils/clienteUtils";
 import { formatDinero } from "../../../utils/formato";
 import { swalTop } from "../../../utils/alertas";
+import { claveParaPedido, olvidarClavePedido } from "../../../utils/clavePedido";
 import useEscape from "../../../hooks/useEscape";
 import useFocoModal from "../../../hooks/useFocoModal";
 import DatosDePago from "../DatosDePago";
@@ -172,6 +173,13 @@ const PaymentModal = ({ open, onClose, cart, onSuccess, costoEnvio = 0, pago = n
                 } : {}),
             };
 
+            // Todo lo que define esta compra (del comprobante basta el archivo; la hora automática no cuenta)
+            payload.clavePedido = claveParaPedido({
+                docID, detalles, method, tipoEntrega, total, fecha,
+                archivo: comprobanteFile ? [comprobanteFile.name, comprobanteFile.size, comprobanteFile.lastModified] : null,
+                entrega: pideDatosEntrega ? [nombre, telefono, direccion] : null,
+            });
+
             const res = await fetch(`${API_ROOT}/api/ventas`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -180,6 +188,7 @@ const PaymentModal = ({ open, onClose, cart, onSuccess, costoEnvio = 0, pago = n
             let data = {};
             try { data = JSON.parse(await res.text()); } catch { /* respuesta no JSON */ }
             if (!res.ok) throw new Error(data.error || data.message || data.mensaje || "No se pudo procesar el pedido. Intenta de nuevo.");
+            olvidarClavePedido();
             onSuccess(data.venta?.VentaID);
         } catch (err) {
             swalTop({ icon: "error", title: "Error al procesar", text: err.message, confirmButtonColor: C.accent });

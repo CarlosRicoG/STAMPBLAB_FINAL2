@@ -203,6 +203,7 @@ const VentasPendientes = () => {
     }, [filtro]);
 
 
+    const revisados = useRef({}); // VentaID -> huella del último comprobante que se abrió
     const reqId = useRef(0);
     const loadVentasPendientes = async (page, limit, search) => {
         const id = ++reqId.current;
@@ -230,6 +231,7 @@ const VentasPendientes = () => {
     const handleVer = async (venta) => {
         try {
             const data = await getVentaById(venta.VentaID);
+            revisados.current[venta.VentaID] = data?.ComprobanteHash;
             setSelectedVenta(data); setShowDetailModal(true);
         } catch { Toast.fire({ icon: "error", title: "Error al cargar detalles" }); }
     };
@@ -242,7 +244,10 @@ const VentasPendientes = () => {
         if (enviandoEstadoRef.current) return;
         enviandoEstadoRef.current = true; setEnviandoEstado(true);
         try {
-            await updateEstadoVenta(selectedVenta.VentaID, parseInt(estadoSeleccionado), { nota: nota.trim() || undefined });
+            await updateEstadoVenta(selectedVenta.VentaID, parseInt(estadoSeleccionado), {
+                nota: nota.trim() || undefined,
+                comprobanteHash: revisados.current[selectedVenta.VentaID] || selectedVenta.ComprobanteHash || undefined,
+            });
             Toast.fire({ icon: "success", title: "Venta procesada correctamente" });
             setShowEstadoModal(false); loadVentasPendientes(paginaActual, itemsPorPagina, filtro);
         } catch (err) {

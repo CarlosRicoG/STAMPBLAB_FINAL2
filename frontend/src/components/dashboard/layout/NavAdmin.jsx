@@ -57,6 +57,7 @@ const Field = ({ label, type = "text", value, onChange, disabled, rightSlot }) =
 const NavAdmin = () => {
     const token = localStorage.getItem("token");
     const navigate = useNavigate();
+    const [claveActual, setClaveActual] = useState("");
 
     const [showPerfil, setShowPerfil]   = useState(false);
     const [showEditar, setShowEditar]   = useState(false);
@@ -161,6 +162,9 @@ const NavAdmin = () => {
         cargarPerfil();
     };
 
+    // Cambiar el correo o la contraseña exige la contraseña actual (igual que a los clientes; lo comprueba el servidor)
+    const pideClaveActual = form.Contraseña.trim() !== "" || form.Correo.trim() !== perfil.Correo;
+
     // ── Guardar cambios ──
     const handleGuardar = async () => {
         setMsgError(""); setMsgOk("");
@@ -185,6 +189,10 @@ const NavAdmin = () => {
         };
         if (form.Contraseña.trim() !== "") {
             body.Contraseña = form.Contraseña.trim();
+        }
+        if (pideClaveActual) {
+            if (!claveActual) { setMsgError("Escribe tu contraseña actual para cambiar el correo o la contraseña."); return; }
+            body.ContraseñaActual = claveActual;
         }
 
         setGuardando(true);
@@ -214,6 +222,7 @@ const NavAdmin = () => {
 
             setMsgOk("¡Perfil actualizado correctamente!");
             setForm(f => ({ ...f, Contraseña: "" }));
+            setClaveActual("");
             setShowEditar(false);   // cerrar editar
             setShowPerfil(true);    // volver a mostrar perfil con el mensaje ok
 
@@ -372,6 +381,7 @@ const NavAdmin = () => {
                                         setShowEditar(true);
                                         setMsgError("");
                                         setMsgOk("");
+                                        setClaveActual("");
                                         // Sincronizar form con perfil actual
                                         setForm({
                                             Nombre:     perfil.Nombre,
@@ -450,6 +460,10 @@ const NavAdmin = () => {
                                     </span>
                                 }
                             />
+                            {pideClaveActual && (
+                                <Field label="Contraseña actual *" type="password" value={claveActual}
+                                    onChange={e => setClaveActual(e.target.value)} />
+                            )}
 
                             <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
                                 <button onClick={handleGuardar} disabled={guardando} style={{

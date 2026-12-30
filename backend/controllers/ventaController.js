@@ -22,7 +22,8 @@ const historial = require('../services/historial');
 const configuracion = require('../services/config');
 const { esAdmin } = require('../middleware/authMiddleware');
 const log = require('../utils/log');
-const { errorDeComprobante } = require('../utils/comprobante');
+const limitePedidos = require('../services/limitePedidos');
+const { errorDeComprobante, huellaComprobante } = require('../utils/comprobante');
 const { esPagoPorVerificar } = require('../utils/pagoPorVerificar');
 const { Op } = require('sequelize');
 
@@ -172,6 +173,15 @@ exports.getVentaById = async (req, res) => {
             return res.status(404).json({ message: 'Venta no encontrada' });
         }
 
+        // Solo para el equipo: otros pedidos con exactamente el mismo comprobante (aviso, no bloquea nada)
+        if (esAdmin(req) && venta.ComprobanteHash) {
+            const otros = await Venta.findAll({
+                where: { ComprobanteHash: venta.ComprobanteHash, VentaID: { [Op.ne]: venta.VentaID } },
+                attributes: ['VentaID'], order: [['VentaID', 'DESC']], limit: 5, raw: true
+            });
+            if (otros.length) return res.json({ ...venta.toJSON(), ComprobanteRepetidoEn: otros.map((v) => v.VentaID) });
+        }
+
         res.json(venta);
     } catch (error) {
         res.status(500).json({
@@ -181,6 +191,11 @@ exports.getVentaById = async (req, res) => {
     }
 };
 
+// Pedido ya creado con la misma clave de compra (el navegador reintentó sin saber que el primero sí entró).
+// Uno cancelado no cuenta: repetir esa compra es un pedido nuevo.
+const pedidoYaCreado = (clavePedido, DocumentoID) => Venta.findOne({ where: { ClavePedido: clavePedido, DocumentoID }, attributes: sinComprobante() });
+const responderYaCreado = (res, venta) => res.status(200).json({ message: 'Este pedido ya estaba creado', venta: respuestaSinComprobante(venta), yaExistia: true });
+
 // CREAR VENTA CON DESCUENTO DE STOCK (transacción: o se hace todo o nada; sin sobreventa por compras simultáneas)
 exports.crearVenta = async (req, res) => {
     const {
@@ -189,6 +204,7 @@ exports.crearVenta = async (req, res) => {
         metodoPago, comprobanteTransferencia, fechaTransferencia,
         nombreReceptor, telefonoEntrega, direccionEntrega, tipoEntrega: tipoEntregaPedido
     } = req.body;
+    let clavePedido = req.body.clavePedido || null;
     const tipoEntrega = tipoEntregaPedido === 'envio' ? 'envio' : 'retiro';
 
     // Validaciones básicas
@@ -225,10 +241,17 @@ exports.crearVenta = async (req, res) => {
         return res.status(400).json({ error: "El total del pedido supera el máximo permitido", message: "El total del pedido supera el máximo permitido" });
     }
 
+    if (clavePedido) {
+        const previo = await pedidoYaCreado(clavePedido, DocumentoID);
+        if (previo && previo.EstadoID !== ESTADO_VENTA.CANCELADA) return responderYaCreado(res, previo);
+        if (previo) clavePedido = null;
+    }
+
     const t = await sequelize.transaction();
     try {
         // Bloquea las variantes, valida y descuenta el stock (asigna InventarioID a cada línea)
         await inventario.reservar(detalles, t);
+        if (req.usuario && !esAdmin(req)) await limitePedidos.comprobar(DocumentoID, t);
 
         const nuevaVenta = await Venta.create({
             DocumentoID,
@@ -240,6 +263,8 @@ exports.crearVenta = async (req, res) => {
             EstadoID: EstadoID || ESTADO_VENTA.PENDIENTE, // Pendiente por defecto
             MetodoPago: metodoPago || null,
             ComprobanteTransferencia: metodoPago === 'transferencia' ? comprobanteTransferencia : null,
+            ComprobanteHash: metodoPago === 'transferencia' ? huellaComprobante(comprobanteTransferencia) : null,
+            ClavePedido: clavePedido,
             FechaTransferencia: metodoPago === 'transferencia' ? (fechaTransferencia || new Date()) : null,
             NombreReceptor: (metodoPago === 'contraentrega' || tipoEntrega === 'envio') ? nombreReceptor : null,
             TelefonoEntrega: (metodoPago === 'contraentrega' || tipoEntrega === 'envio') ? telefonoEntrega : null,
@@ -268,6 +293,11 @@ exports.crearVenta = async (req, res) => {
         return res.status(201).json({ message: "Venta creada correctamente", venta: respuestaSinComprobante(nuevaVenta) });
     } catch (error) {
         await t.rollback();
+        // Dos envíos simultáneos de la misma compra: el otro ganó (y pudo llevarse la última unidad); se responde con ese pedido
+        if (clavePedido) {
+            const previo = await pedidoYaCreado(clavePedido, DocumentoID).catch(() => null);
+            if (previo) return responderYaCreado(res, previo);
+        }
         return responderError(res, error, 'Error al crear venta');
     }
 };
@@ -326,6 +356,14 @@ exports.updateEstadoVenta = async (req, res) => {
             await t.rollback();
             const message = 'Solo puedes cancelar pedidos que aún estén pendientes. Contáctanos si ya está en proceso.';
             return res.status(400).json({ message, mensaje: message });
+        }
+
+        // El panel manda la huella del comprobante que revisó: si el cliente lo cambió mientras tanto, no se aprueba a ciegas
+        if (estadoNuevo === ESTADO_VENTA.PAGADA && req.body.ComprobanteHash && venta.ComprobanteHash
+            && String(req.body.ComprobanteHash) !== venta.ComprobanteHash) {
+            await t.rollback();
+            const message = 'El cliente subió otro comprobante mientras lo revisabas. Vuelve a abrirlo y revisa el nuevo antes de aprobar.';
+            return res.status(409).json({ message, mensaje: message });
         }
 
         log(`Cambio de estado de venta #${ventaId}: ${estadoAnterior} -> ${estadoNuevo}`);
@@ -509,6 +547,7 @@ exports.subirComprobante = async (req, res) => {
         if (venta.MetodoPago && venta.MetodoPago !== 'transferencia') { await t.rollback(); return res.status(400).json({ message: 'Este pedido no se paga por transferencia' }); }
         await venta.update({
             MetodoPago: 'transferencia', ComprobanteTransferencia: comprobanteTransferencia.trim(),
+            ComprobanteHash: huellaComprobante(comprobanteTransferencia),
             FechaTransferencia: fechaTransferencia ? new Date(fechaTransferencia) : new Date(), ComprobanteMotivoRechazo: null, ComprobanteFechaRechazo: null,
         }, { transaction: t });
         await historial.registrar({ tipo: 'venta', refId: venta.VentaID, estadoId: venta.EstadoID, nota: 'Comprobante de pago recibido', documentoId: req.usuario?.id }, t);

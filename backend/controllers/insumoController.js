@@ -111,7 +111,7 @@ exports.createInsumo = async (req, res) => {
 exports.updateInsumo = async (req, res) => {
   const t = await sequelize.transaction();
   try {                                                                                 // 1
-    const { Nombre, Stock, Estado, Tipo, PrecioTela } = req.body;
+    const { Nombre, Stock, StockAnterior, Estado, Tipo, PrecioTela } = req.body;
 
     // Se bloquea la fila: el Stock se escribe en valor absoluto y no debe pisar una compra simultánea
     const insumo = await Insumo.findByPk(req.params.id, { transaction: t, lock: t.LOCK?.UPDATE });   // 2
@@ -127,6 +127,18 @@ exports.updateInsumo = async (req, res) => {
         await t.rollback();
         return res.status(400).json({ message: 'El Stock debe ser un número entero mayor o igual a 0.' });
       }
+    }
+
+    // StockAnterior = lo que el formulario mostraba al abrirse (opcional), igual que en las variantes de producto: si nadie
+    // tocó el campo no se escribe; si lo cambiaron pero hubo una compra mientras tanto, se avisa en vez de borrarla.
+    const enviado = (v) => v !== undefined && v !== null && v !== '';
+    const conAnterior = enviado(Stock) && enviado(StockAnterior) && Number.isInteger(Number(StockAnterior));
+    const sinTocar = conAnterior && Number(Stock) === Number(StockAnterior);
+    if (conAnterior && !sinTocar && Number(StockAnterior) !== Number(insumo.Stock)) {
+      const actual = Number(insumo.Stock);
+      await t.rollback();
+      const message = `El stock cambió mientras editabas (ahora hay ${actual}). Cierra, vuelve a abrir el insumo y revisa la cantidad.`;
+      return res.status(409).json({ message, mensaje: message, StockActual: actual });
     }
 
     const nombreLimpio = Nombre ? String(Nombre).trim() : '';
@@ -164,7 +176,7 @@ exports.updateInsumo = async (req, res) => {
 
     await insumo.update({                                                               // 14
       Nombre: nombreLimpio || insumo.Nombre,
-      Stock: Stock !== undefined && Stock !== null && Stock !== '' ? parseInt(Stock, 10) : insumo.Stock,
+      Stock: enviado(Stock) && !sinTocar ? parseInt(Stock, 10) : insumo.Stock,
       Estado: nuevoEstado,
       Tipo: Tipo || insumo.Tipo,
       ...(precioTelaProcessed !== undefined ? { PrecioTela: precioTelaProcessed } : {})

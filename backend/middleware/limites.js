@@ -57,7 +57,7 @@ const crearLimiteClaveActual = () => rateLimit({
     windowMs: VENTANA_MS,
     limit: numero(process.env.CLAVE_ACTUAL_MAX_FALLOS, 10),
     keyGenerator: (req) => 'clave-actual:' + String(req.usuario?.id),
-    skip: (req) => esAdmin(req), // al administrador no se le pide la contraseña actual
+    skip: (req) => esAdmin(req) && String(req.usuario?.id) !== String(req.params?.id), // al editar a otro usuario no se le pide
     skipSuccessfulRequests: true,
     requestWasSuccessful: (req, res) => !res.locals.claveActualIncorrecta,
     standardHeaders: true, legacyHeaders: false,
