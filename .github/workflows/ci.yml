@@ -132,17 +132,26 @@ jobs:
       # Deshace y rehace la última migración con pedidos ya guardados: la huella que calcula MySQL debe ser la misma que la de la API
       - name: Migración de la huella del comprobante sobre datos existentes
         run: |
+          # Dos comprobantes de ejemplo (uno con saltos de línea) guardados sin huella, como los anteriores a la columna
+          node -e "
+            const { Venta, sequelize } = require('./models');
+            const b64 = Buffer.alloc(3000, 'comprobante').toString('base64');
+            Venta.bulkCreate(['data:image/png;base64,' + b64, 'data:application/pdf;base64,' + b64.slice(4).replace(/(.{76})/g, '\$1\r\n')]
+              .map((c) => ({ DocumentoID: 1000000002, EstadoID: 12, MetodoPago: 'transferencia', ComprobanteTransferencia: c, ComprobanteMotivoRechazo: 'prueba de migracion' })))
+              .finally(() => sequelize.close());
+          "
           npx sequelize-cli db:migrate:undo --name 20261230000000-ventas-clave-y-huella.js
           npm run db:migrate
           node scripts/comprobar-esquema.js
           node -e "
             const { Venta, sequelize } = require('./models');
             const { huellaComprobante } = require('./utils/comprobante');
-            Venta.findAll({ raw: true }).then((filas) => {
+            Venta.findAll({ raw: true }).then(async (filas) => {
               const con = filas.filter((v) => v.ComprobanteTransferencia);
               const mal = con.filter((v) => v.ComprobanteHash !== huellaComprobante(v.ComprobanteTransferencia));
               console.log(con.length + ' comprobantes, ' + mal.length + ' con huella distinta');
-              process.exitCode = con.length && !mal.length ? 0 : 1;
+              process.exitCode = con.length >= 2 && !mal.length ? 0 : 1;
+              await Venta.destroy({ where: { ComprobanteMotivoRechazo: 'prueba de migracion' } });
             }).finally(() => sequelize.close());
           "
       # Herramientas para un incidente (docs/PLAN-INCIDENTES.md): se prueban contra la base real para que sirvan el día que hagan falta
