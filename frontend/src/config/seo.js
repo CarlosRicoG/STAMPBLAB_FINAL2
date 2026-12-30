@@ -27,6 +27,3 @@ export const SEO_PUBLICAS = {
         descripcion: 'Política de tratamiento de datos personales y aviso de privacidad de StampLab (Ley 1581 de 2012).',
     },
 };
-
-// Todo lo demás (panel, cuenta, login, registro, recuperación) no se indexa.
-export const ESTA_INDEXADA = (ruta) => Boolean(SEO_PUBLICAS[ruta]);

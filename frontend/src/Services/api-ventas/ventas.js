@@ -26,28 +26,6 @@ export const getVentaById = async (id) => {
     }
 };
 
-// Crear venta (con descuento de stock automático)
-export const crearVenta = async (ventaData) => {
-    try {
-        const response = await axios.post(API_URL, ventaData);
-        return response.data;
-    } catch (error) {
-        console.error("Error al crear venta:", error);
-        throw error;
-    }
-};
-
-// Actualizar venta completa
-export const updateVenta = async (id, ventaData) => {
-    try {
-        const response = await axios.put(`${API_URL}/${id}`, ventaData);
-        return response.data;
-    } catch (error) {
-        console.error("Error al actualizar venta:", error);
-        throw error;
-    }
-};
-
 // Actualizar solo el estado (con lógica de devolución de stock si se cancela)
 // extra (opcional): { nota, fechaEstimadaEntrega, comprobanteHash }
 // comprobanteHash: el del comprobante que se revisó; si el cliente subió otro mientras tanto, el servidor responde 409 al aprobar
@@ -76,18 +54,6 @@ export const deleteVenta = async (id) => {
     }
 };
 
-// Obtener datos del dashboard
-export const getDashboardData = async (filtros = {}) => {
-    try {
-        const response = await axios.get(`${API_URL}/dashboard/data`, {
-            params: filtros
-        });
-        return response.data;
-    } catch (error) {
-        console.error("Error al obtener datos del dashboard:", error);
-        throw error;
-    }
-};
 // Descarga el comprobante PDF de una venta (cliente dueño o admin)
 export const descargarComprobante = async (ventaID) => {
     const token = localStorage.getItem("token");
