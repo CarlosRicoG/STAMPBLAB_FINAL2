@@ -105,6 +105,7 @@ const Hoy = () => {
     const [ocupado, setOcupado] = useState(null); // clave "tipo-id" de la acción en curso
     const [zoom, setZoom] = useState(null);
     const reqId = useRef(0);
+    const revisados = useRef({}); // VentaID -> huella del último comprobante que se abrió
 
     const cargar = useCallback(async () => {
         const id = ++reqId.current;
@@ -144,6 +145,13 @@ const Hoy = () => {
             const venta = await getVentaById(v.VentaID);
             const c = venta?.ComprobanteTransferencia;
             if (!c) { swalEncima({ icon: "info", title: "Este pedido no tiene comprobante" }); return; }
+            revisados.current[v.VentaID] = venta.ComprobanteHash;
+            if (venta.ComprobanteRepetidoEn?.length) {
+                await swalEncima({
+                    icon: "warning", title: "Comprobante repetido", confirmButtonText: "Ver comprobante", confirmButtonColor: C.navy,
+                    text: `Este mismo archivo ya se usó en el pedido ${venta.ComprobanteRepetidoEn.map(id => `#${id}`).join(", ")}. Verifica que el pago haya llegado antes de aprobarlo.`,
+                });
+            }
             setZoom(c);
         } catch (e) { swalEncima({ icon: "error", title: "No se pudo abrir el comprobante", text: errMsg(e, "Intenta de nuevo.") }); }
         finally { setOcupado(null); }
@@ -164,7 +172,7 @@ const Hoy = () => {
         if (!r.isConfirmed) return;
         setOcupado(`comp-${v.VentaID}`);
         try {
-            await updateEstadoVenta(v.VentaID, ESTADO_VENTA.PAGADA);
+            await updateEstadoVenta(v.VentaID, ESTADO_VENTA.PAGADA, { comprobanteHash: revisados.current[v.VentaID] || v.comprobanteHash || undefined });
             Swal.fire({ icon: "success", title: `Pedido #${v.VentaID} marcado como pagado`, toast: true, position: "top-end", timer: 2200, showConfirmButton: false });
             await tras();
         } catch (e) { swalEncima({ icon: "error", title: "No se pudo marcar como pagada", text: errMsg(e, "Intenta de nuevo.") }); }

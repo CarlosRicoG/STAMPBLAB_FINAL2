@@ -42,3 +42,14 @@ describe("ModalDetalleVenta: Escape", () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
+
+describe("ModalDetalleVenta: comprobante repetido", () => {
+    test("avisa en qué pedidos se usó; sin repetidos no muestra nada", async () => {
+        const { unmount } = render(<ModalDetalleVenta venta={{ ...venta, ComprobanteRepetidoEn: [40, 38] }} onClose={vi.fn()} />);
+        expect((await screen.findByRole("alert")).textContent).toMatch(/#40, #38/);
+        unmount();
+        render(<ModalDetalleVenta venta={venta} onClose={vi.fn()} />);
+        await screen.findByText("Venta #42");
+        expect(screen.queryByText(/Comprobante repetido/)).toBeNull();
+    });
+});

@@ -244,11 +244,17 @@ db.sequelize.authenticate()
         const servidor = app.listen(PORT, () => {
             const vencimientos = require('./services/vencimientos');
             const limpiezaDisenos = require('./services/limpiezaDisenos');
+            const respaldoAutomatico = require('./services/respaldoAutomatico');
             vencimientos.iniciar(); // cancela pedidos sin pago y vence cotizaciones cada hora
             limpiezaDisenos.iniciar(); // borra imágenes de diseño subidas y nunca usadas
+            respaldoAutomatico.iniciar(); // copia de seguridad diaria (solo con RESPALDO_CLAVE)
             require('./services/apagado').instalarApagado({
-                servidor, sequelize: db.sequelize, detener: [vencimientos.detener, limpiezaDisenos.detener],
+                servidor, sequelize: db.sequelize, detener: [vencimientos.detener, limpiezaDisenos.detener, respaldoAutomatico.detener],
             });
+            // Código nuevo con la base sin actualizar: mejor decirlo claro que fallar con errores de "columna desconocida"
+            db.sequelize.getQueryInterface().describeTable('ventas')
+                .then((c) => { if (!c.ClavePedido) console.error('\n⚠ FALTA ACTUALIZAR LA BASE DE DATOS. Detén la API, corre "npm run db:migrate" en backend/ y vuelve a iniciarla.\n'); })
+                .catch(() => {});
             console.log(`STAMPLAB API escuchando en el puerto ${PORT} (${process.env.NODE_ENV || 'development'})`);
         });
     }).catch(err => {

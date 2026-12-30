@@ -124,6 +124,10 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING(300),
       allowNull: true
     },
+    // Huella del comprobante (utils/comprobante.huellaComprobante): detecta el mismo archivo en otro pedido
+    ComprobanteHash: { type: DataTypes.STRING(64), allowNull: true },
+    // Identificador de la compra que manda el navegador: un reintento por corte de red no crea otro pedido
+    ClavePedido: { type: DataTypes.STRING(64), allowNull: true },
     // Cuándo se rechazó el comprobante: desde aquí corre de nuevo el plazo de pago (PLAZO_PAGO_HORAS)
     ComprobanteFechaRechazo: {
       type: DataTypes.DATE,
@@ -138,7 +142,11 @@ module.exports = (sequelize, DataTypes) => {
     modelName: 'Venta',
     tableName: 'ventas',
     timestamps: false,
-    indexes: [{ name: 'ventas_estado_fecha', fields: ['EstadoID', 'FechaVenta'] }]
+    indexes: [
+      { name: 'ventas_estado_fecha', fields: ['EstadoID', 'FechaVenta'] },
+      { name: 'ventas_comprobante_hash', fields: ['ComprobanteHash'] },
+      { name: 'ventas_clave_pedido', fields: ['ClavePedido', 'DocumentoID'], unique: true }
+    ]
   });
 
   return Venta;

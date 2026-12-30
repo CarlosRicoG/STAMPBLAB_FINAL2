@@ -282,7 +282,7 @@ describe('POST /api/mi-cuenta/suprimir (derecho de supresión)', () => {
         const [campos, opciones] = db.Venta.update.mock.calls[0];
         expect(campos).toEqual({
             ContactoNombre: 'Titular suprimido', ContactoTelefono: null, ContactoDireccion: null,
-            NombreReceptor: null, TelefonoEntrega: null, DireccionEntrega: null, ComprobanteTransferencia: null, ComprobanteMotivoRechazo: null,
+            NombreReceptor: null, TelefonoEntrega: null, DireccionEntrega: null, ComprobanteTransferencia: null, ComprobanteHash: null, ComprobanteMotivoRechazo: null,
         });
         expect(campos.Total).toBeUndefined();
         expect(opciones.where).toEqual({ DocumentoID: 555 });

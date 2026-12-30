@@ -2,7 +2,7 @@
  * Respaldo: copia la carpeta uploads/ y la base de datos (con mysqldump).
  * Uso:  npm run respaldo   (destino por defecto ./respaldos/AAAA-MM-DD_HHMM; cambia con RESPALDO_DIR)
  *  - RESPALDO_CLAVE (16 caracteres o más): cifra todo. Sin ella el respaldo queda legible para quien tenga la carpeta.
- *  - MYSQLDUMP: ruta de mysqldump si no está en el PATH.
+ *  - MYSQLDUMP: ruta de mysqldump si no está en el PATH (en Windows se busca sola en Archivos de programa\MySQL).
  * Termina con código 1 si la base no se pudo copiar. Para abrir uno cifrado: npm run respaldo:abrir -- <carpeta>
  */
 require('dotenv').config();
@@ -27,6 +27,9 @@ const guardar = (relativo, datos) => {
     fs.writeFileSync(ruta, clave ? cerrar(datos, clave, sal) : datos);
 };
 
+// Copia lanzada por services/respaldoAutomatico: solo las marcadas se borran solas al envejecer
+if (process.env.RESPALDO_MARCA) fs.writeFileSync(path.join(destino, path.basename(process.env.RESPALDO_MARCA)), '');
+
 const uploads = path.join(__dirname, '..', 'uploads');
 if (fs.existsSync(uploads)) {
     const archivos = fs.readdirSync(uploads, { recursive: true, withFileTypes: true }).filter((a) => a.isFile());
@@ -37,10 +40,21 @@ if (fs.existsSync(uploads)) {
     console.log(`✔ uploads copiado (${archivos.length} archivos)`);
 } else console.log('(no hay carpeta uploads)');
 
+// En Windows el instalador de MySQL no agrega mysqldump al PATH
+function rutaMysqldump() {
+    if (process.env.MYSQLDUMP) return process.env.MYSQLDUMP;
+    const mysql = path.join(process.env.ProgramFiles || '', 'MySQL');
+    if (process.platform === 'win32' && fs.existsSync(mysql)) {
+        const ruta = fs.readdirSync(mysql).sort().reverse().map((d) => path.join(mysql, d, 'bin', 'mysqldump.exe')).find((r) => fs.existsSync(r));
+        if (ruta) return ruta;
+    }
+    return 'mysqldump';
+}
+
 let baseCopiada = false;
 const { DB_HOST = '127.0.0.1', DB_PORT = '3306', DB_USER, DB_PASSWORD, DB_NAME } = process.env;
 if (DB_NAME && DB_USER) {
-    const r = spawnSync(process.env.MYSQLDUMP || 'mysqldump', ['-h', DB_HOST, '-P', DB_PORT, '-u', DB_USER, '--single-transaction', '--routines', DB_NAME], { encoding: 'buffer', env: { ...process.env, MYSQL_PWD: DB_PASSWORD || '' }, maxBuffer: 1024 * 1024 * 512 });
+    const r = spawnSync(rutaMysqldump(), ['-h', DB_HOST, '-P', DB_PORT, '-u', DB_USER, '--single-transaction', '--routines', DB_NAME], { encoding: 'buffer', env: { ...process.env, MYSQL_PWD: DB_PASSWORD || '' }, maxBuffer: 1024 * 1024 * 512 });
     if (r.status === 0 && r.stdout.length) { guardar(`${DB_NAME}.sql`, r.stdout); baseCopiada = true; console.log('✔ base de datos exportada'); }
 }
 if (clave) console.log('✔ cifrado con RESPALDO_CLAVE (guárdala en otro lugar: sin ella no se puede abrir)');

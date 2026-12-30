@@ -120,7 +120,8 @@ const InsumoForm = ({ onClose, onSave, insumoEdit = null }) => {
             Stock: formData.stock === "" ? 0 : parseInt(formData.stock),
             Tipo: formData.tipo,
             Estado: formData.estado,
-            ...(insumoEdit && { InsumoID: insumoEdit.InsumoID }),
+            // StockAnterior: lo que había al abrir; si entró una compra mientras tanto, el servidor avisa en vez de borrarla
+            ...(insumoEdit && { InsumoID: insumoEdit.InsumoID, StockAnterior: insumoEdit.Stock }),
         };
         if (formData.tipo.toLowerCase() === "tela") {
             insumoData.PrecioTela = formData.precioTela === "" ? 0 : parseFloat(formData.precioTela);

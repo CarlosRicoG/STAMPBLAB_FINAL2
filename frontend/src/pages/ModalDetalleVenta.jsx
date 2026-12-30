@@ -322,6 +322,12 @@ const ModalDetalleVenta = ({ venta, onClose, footerExtra, onActualizado }) => {
                         </div>
                     )}
 
+                    {venta.ComprobanteRepetidoEn?.length > 0 && (
+                        <div role="alert" style={{ background: VT.warningSoft, border: `1px solid ${VT.warningBorder}`, borderRadius: 12, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "#92400e", fontWeight: 600, display: "flex", gap: 8, alignItems: "flex-start" }}>
+                            <FaInfoCircle style={{ marginTop: 2, flexShrink: 0 }} />
+                            <span>Comprobante repetido: este mismo archivo ya se usó en el pedido {venta.ComprobanteRepetidoEn.map(id => `#${id}`).join(", ")}. Verifica que el pago haya llegado antes de aprobarlo.</span>
+                        </div>
+                    )}
                     {(conDatosEntrega || venta.ComprobanteTransferencia) && (
                         <div className="vt-grid-2" style={{ marginBottom: 14, gridTemplateColumns: conDatosEntrega && venta.ComprobanteTransferencia ? "1fr 1fr" : "1fr" }}>
                             {conDatosEntrega && (

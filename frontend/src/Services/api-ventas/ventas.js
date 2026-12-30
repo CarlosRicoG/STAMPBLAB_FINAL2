@@ -49,12 +49,14 @@ export const updateVenta = async (id, ventaData) => {
 };
 
 // Actualizar solo el estado (con lógica de devolución de stock si se cancela)
-// extra (opcional): { nota, fechaEstimadaEntrega }
+// extra (opcional): { nota, fechaEstimadaEntrega, comprobanteHash }
+// comprobanteHash: el del comprobante que se revisó; si el cliente subió otro mientras tanto, el servidor responde 409 al aprobar
 export const updateEstadoVenta = async (id, estadoID, extra = {}) => {
     try {
         const body = { EstadoID: estadoID };
         if (extra?.nota) body.nota = extra.nota;
         if (extra?.fechaEstimadaEntrega) body.fechaEstimadaEntrega = extra.fechaEstimadaEntrega;
+        if (extra?.comprobanteHash) body.ComprobanteHash = extra.comprobanteHash;
         const response = await axios.patch(`${API_URL}/${id}/estado`, body);
         return response.data;
     } catch (error) {

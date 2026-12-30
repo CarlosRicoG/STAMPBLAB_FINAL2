@@ -243,11 +243,13 @@ exports.updateUsuario = async (req, res) => {
             }
         }
 
-        // Un cliente que cambia su correo o su contraseña debe confirmar la contraseña actual:
+        // Quien cambia SU correo o SU contraseña (cliente o administrador) debe confirmar la contraseña actual:
         // con solo el token (robado o en un equipo compartido) no puede quedarse con la cuenta.
+        // El administrador que edita a OTRO usuario no la necesita.
         const cambiaCorreo = Boolean(Correo) && Correo !== usuario.Correo;
         const cambiaClave = typeof Contraseña === 'string' && Contraseña.trim() !== '';
-        if (!esAdmin(req) && (cambiaCorreo || cambiaClave)) {
+        const esPropia = String(req.usuario?.id) === String(usuario.DocumentoID);
+        if ((esPropia || !esAdmin(req)) && (cambiaCorreo || cambiaClave)) {
             if (typeof ContraseñaActual !== 'string' || ContraseñaActual === '') {
                 return res.status(400).json({ estado: false, mensaje: 'Para cambiar tu correo o tu contraseña debes escribir tu contraseña actual' });
             }

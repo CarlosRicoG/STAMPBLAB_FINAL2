@@ -3,6 +3,7 @@
  * El navegador ya lo valida, pero el servidor no puede confiar en eso: aquí se comprueba el formato,
  * el tamaño y que el contenido sea de verdad lo que dice ser (nada de URLs externas ni texto libre).
  */
+const crypto = require('crypto');
 const { esImagenReal } = require('./imagenes');
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -21,4 +22,13 @@ function errorDeComprobante(valor) {
     return '';
 }
 
-module.exports = { errorDeComprobante, MAX_BYTES };
+/**
+ * Huella del contenido (sin el prefijo data:...;base64, ni espacios). Mismo archivo = misma huella; null si no hay comprobante.
+ * La migración 20261230000000 rellena los comprobantes anteriores con esta misma fórmula en SQL: si cambia, cambia allá.
+ */
+function huellaComprobante(valor) {
+    if (typeof valor !== 'string' || !valor.trim()) return null;
+    return crypto.createHash('sha256').update(valor.slice(valor.lastIndexOf(',') + 1).replace(/\s/g, '')).digest('hex');
+}
+
+module.exports = { errorDeComprobante, huellaComprobante, MAX_BYTES };

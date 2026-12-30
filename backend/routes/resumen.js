@@ -78,7 +78,7 @@ router.get('/hoy', async (req, res) => {
             FROM cotizaciones c LEFT JOIN usuarios u ON u.DocumentoID = c.DocumentoID WHERE c.EstadoID IN (:e, :r) ORDER BY c.FechaCotizacion ASC LIMIT 15`, { e: ESTADO_COTIZACION.PENDIENTE, r: ESTADO_COTIZACION.EN_REVISION }))
             .map((c) => ({ ...c, sinPrecio: !!Number(c.sinPrecio), valorTotal: Number(c.valorTotal) || 0 }));
 
-        const comprobantesPorRevisar = (await q(`SELECT v.VentaID, u.Nombre AS cliente, v.Total AS total, v.FechaTransferencia AS fecha, 1 AS tieneComprobante, v.ComprobanteMotivoRechazo AS motivoRechazo
+        const comprobantesPorRevisar = (await q(`SELECT v.VentaID, u.Nombre AS cliente, v.Total AS total, v.FechaTransferencia AS fecha, v.ComprobanteHash AS comprobanteHash, 1 AS tieneComprobante, v.ComprobanteMotivoRechazo AS motivoRechazo
             FROM ventas v LEFT JOIN usuarios u ON u.DocumentoID = v.DocumentoID WHERE ${COMPROBANTE_POR_REVISAR} ORDER BY v.FechaVenta ASC LIMIT 10`, { pendiente: ESTADO_VENTA.PENDIENTE }))
             .map((v) => ({ ...v, total: Number(v.total) || 0, tieneComprobante: true }));
 

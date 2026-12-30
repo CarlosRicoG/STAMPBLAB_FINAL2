@@ -1,4 +1,4 @@
-// Editar perfil: un cliente necesita su contraseña actual para cambiar correo o contraseña; el admin no.
+// Editar perfil: un cliente necesita su contraseña actual para cambiar correo o contraseña; el administrador también para SU cuenta, no para la de otros.
 jest.mock('../models', () => ({
     Usuario: { findByPk: jest.fn(), findOne: jest.fn() },
     Rol: {},
@@ -20,7 +20,7 @@ beforeEach(() => {
     Usuario.findByPk.mockResolvedValue(fila);
     Usuario.findOne.mockResolvedValue(null);
 });
-const llamar = async (body, rol = 2) => { const res = mockRes(); await updateUsuario({ params: { id: '20000' }, body, usuario: { id: 20000, rol } }, res); return res; };
+const llamar = async (body, rol = 2, id = rol === 1 ? 1 : 20000) => { const res = mockRes(); await updateUsuario({ params: { id: '20000' }, body, usuario: { id, rol } }, res); return res; };
 
 describe('updateUsuario: contraseña actual', () => {
     test('cliente cambia el correo sin contraseña actual: 400', async () => {
@@ -56,7 +56,14 @@ describe('updateUsuario: contraseña actual', () => {
         expect(fila.update).toHaveBeenCalled();
         expect(sesion.revocarTodas).not.toHaveBeenCalled();
     });
-    test('admin edita sin contraseña actual', async () => {
+    test('admin cambia su propio correo o clave sin la actual: 400', async () => {
+        for (const body of [{ Correo: 'otro@x.com' }, { Contraseña: 'Nueva12345' }]) {
+            const res = await llamar(body, 1, 20000);
+            expect(res.status).toHaveBeenCalledWith(400);
+        }
+        expect(fila.update).not.toHaveBeenCalled();
+    });
+    test('admin edita a otro usuario sin contraseña actual', async () => {
         const res = await llamar({ Correo: 'otro@x.com', Contraseña: 'Nueva12345' }, 1);
         expect(res.status).not.toHaveBeenCalledWith(400);
         expect(bcrypt.compare).not.toHaveBeenCalled();

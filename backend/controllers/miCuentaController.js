@@ -61,7 +61,7 @@ exports.descargarDatos = async (req, res) => {
         const [ventas, cotizaciones, notificaciones, carrito] = await Promise.all([
             db.Venta.findAll({
                 where: { DocumentoID: id, ...desdeWhere('FechaVenta', desde) },
-                attributes: { exclude: ['ComprobanteTransferencia'], include: [[literal(TIENE_COMPROBANTE_SQL), 'TieneComprobante']] },
+                attributes: { exclude: ['ComprobanteTransferencia', 'ComprobanteHash', 'ClavePedido'], include: [[literal(TIENE_COMPROBANTE_SQL), 'TieneComprobante']] },
                 include: [
                     { model: db.DetalleVenta, as: 'detalles', include: [
                         { model: db.Producto, as: 'producto', attributes: ['ProductoID', 'Nombre'] },
@@ -179,7 +179,7 @@ exports.suprimirCuenta = async (req, res) => {
                 await db.Venta.update({
                     ContactoNombre: TITULAR_SUPRIMIDO, ContactoTelefono: null, ContactoDireccion: null,
                     NombreReceptor: null, TelefonoEntrega: null, DireccionEntrega: null,
-                    ComprobanteTransferencia: null, ComprobanteMotivoRechazo: null,
+                    ComprobanteTransferencia: null, ComprobanteHash: null, ComprobanteMotivoRechazo: null,
                 }, { where: { DocumentoID: id }, transaction });
             }
 
